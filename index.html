@@ -55,6 +55,28 @@
             background-color: #0b0f19;
             color: #f1f5f9;
         }
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .flex-1 { flex: 1 1 0%; }
+        .items-center { align-items: center; }
+        .justify-center { justify-content: center; }
+        .justify-between { justify-content: space-between; }
+        .relative { position: relative; }
+        .absolute { position: absolute; }
+        .fixed { position: fixed; }
+        .inset-0 { inset: 0; }
+        .w-full { width: 100%; }
+        .h-full { height: 100%; }
+        .overflow-hidden { overflow: hidden; }
+        .overflow-y-auto { overflow-y: auto; }
+        .shrink-0 { flex-shrink: 0; }
+        .z-20 { z-index: 20; }
+        .z-30 { z-index: 30; }
+        .z-40 { z-index: 40; }
+        .z-50 { z-index: 50; }
+        button { cursor: pointer; font-family: inherit; }
+
         input, textarea, select {
             user-select: text;
             -webkit-user-select: text;
@@ -87,13 +109,8 @@
                 min-width: 36px;
             }
         }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.45); border-radius: 3px; }
@@ -408,7 +425,6 @@
                     <span id="probe-voltage" class="font-bold text-amber-300">0 V</span>
                 </div>
                 <div id="probe-potentials" class="text-[11px] text-slate-200 break-words">Potential: Open / Floating</div>
-                <div id="probe-detail" class="text-[10px] text-slate-400 hidden"></div>
             </div>
 
             <!-- DRAG & DROP FILE OVERLAY -->
@@ -500,15 +516,58 @@
                     <p class="text-[11px] text-slate-600 dark:text-slate-200 mt-1.5 leading-snug">Contacts and poles with matching Tag actuate together with the Coil.</p>
                 </div>
 
-                <div id="prop-coil-voltage-group" class="hidden space-y-2 p-3 rounded-xl bg-indigo-50 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-500/60">
-                    <div class="font-bold text-indigo-900 dark:text-indigo-200">Coil Rated Voltage</div>
-                    <select id="prop-rated-v" class="touch-target w-full px-3 py-2 font-mono font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-500 rounded-xl">
-                        <option value="0">Universal / Auto (Any Voltage)</option>
-                        <option value="24">24 V (AC / DC Control)</option>
-                        <option value="110">110 V AC</option>
-                        <option value="230">230 V AC</option>
-                        <option value="400">400 V AC (Phase-to-Phase)</option>
-                    </select>
+                <!-- INDUSTRIAL POWER SUPPLY VOLTAGE PRESETS -->
+                <div id="prop-supply-group" class="hidden space-y-2.5 p-3 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-amber-500/60">
+                    <div class="font-bold text-amber-900 dark:text-amber-200">Industrial Supply Standard</div>
+                    <div>
+                        <label class="block font-semibold text-slate-900 dark:text-white mb-1">Voltage Preset</label>
+                        <select id="prop-supply-preset" class="touch-target w-full px-2.5 py-2 font-mono font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-500 rounded-xl"></select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-semibold text-slate-900 dark:text-white mb-1">Line-to-Line (V)</label>
+                            <input id="prop-supply-ll" type="number" step="1" min="5" max="1000" value="400" class="touch-target w-full px-2.5 py-2 font-mono font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-500 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-900 dark:text-white mb-1">Phase-Neutral (V)</label>
+                            <input id="prop-supply-ln" type="number" step="1" min="5" max="1000" value="230" class="touch-target w-full px-2.5 py-2 font-mono font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-500 rounded-xl">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RATED VOLTAGE & AC/DC MODE FOR COILS, LAMPS, BUZZERS, MOTORS -->
+                <div id="prop-rating-group" class="hidden space-y-2.5 p-3 rounded-xl bg-indigo-50 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-500/60">
+                    <div class="font-bold text-indigo-900 dark:text-indigo-200">Operating Voltage &amp; Current Type</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-semibold text-slate-900 dark:text-white mb-1">Supply Mode</label>
+                            <select id="prop-supply-mode" class="touch-target w-full px-2.5 py-2 font-mono font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-500 rounded-xl">
+                                <option value="ANY">AC / DC (Universal)</option>
+                                <option value="AC">AC Only (~)</option>
+                                <option value="DC">DC Only (=)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-900 dark:text-white mb-1">Rated Voltage</label>
+                            <select id="prop-rated-v" class="touch-target w-full px-2.5 py-2 font-mono font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-500 rounded-xl">
+                                <option value="0">Auto / Any V</option>
+                                <option value="12">12 V</option>
+                                <option value="24">24 V</option>
+                                <option value="48">48 V</option>
+                                <option value="110">110 V</option>
+                                <option value="120">120 V</option>
+                                <option value="208">208 V</option>
+                                <option value="220">220 V</option>
+                                <option value="230">230 V</option>
+                                <option value="240">240 V</option>
+                                <option value="380">380 V</option>
+                                <option value="400">400 V</option>
+                                <option value="415">415 V</option>
+                                <option value="440">440 V</option>
+                                <option value="480">480 V</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="prop-overload-group" class="hidden space-y-2.5 p-3 rounded-xl bg-rose-50 dark:bg-slate-800 border border-rose-200 dark:border-rose-500/60">
@@ -637,7 +696,33 @@
 
 <script>
 const GRID_SIZE = 20;
-const AUTOSAVE_KEY = 'mcs_autosave_v2';
+const AUTOSAVE_KEY = 'mcs_autosave_v3';
+
+const INDUSTRY_SUPPLY_PRESETS = {
+    '3p': [
+        { id: 'iec_400_230', label: '400V / 230V 50Hz (IEC Standard)', ll: 400, ln: 230 },
+        { id: 'iec_415_240', label: '415V / 240V 50Hz (UK / Commonwealth)', ll: 415, ln: 240 },
+        { id: 'nec_480_277', label: '480V / 277V 60Hz (NEC Industrial)', ll: 480, ln: 277 },
+        { id: 'nec_208_120', label: '208V / 120V 60Hz (NEC Commercial)', ll: 208, ln: 120 },
+        { id: 'ph_220_127',  label: '220V / 127V 60Hz (PH / Americas)', ll: 220, ln: 127 },
+        { id: 'ind_380_220', label: '380V / 220V 60Hz (Industrial 3~)', ll: 380, ln: 220 },
+        { id: 'ind_440_254', label: '440V / 254V 60Hz (Marine / Heavy)', ll: 440, ln: 254 }
+    ],
+    '1p': [
+        { id: '1p_230', label: '230V AC 50/60Hz (IEC / PH)', ll: 230, ln: 230 },
+        { id: '1p_220', label: '220V AC 60Hz (Standard)', ll: 220, ln: 220 },
+        { id: '1p_240', label: '240V AC (Split-Phase / UK)', ll: 240, ln: 240 },
+        { id: '1p_120', label: '120V AC 60Hz (NEC)', ll: 120, ln: 120 },
+        { id: '1p_110', label: '110V AC (Control)', ll: 110, ln: 110 },
+        { id: '1p_24',  label: '24V AC (Low-Voltage Control)', ll: 24, ln: 24 }
+    ],
+    'dc': [
+        { id: 'dc_24',  label: '24V DC (Industrial Control / PLC)', ll: 24, ln: 24 },
+        { id: 'dc_12',  label: '12V DC (Auxiliary / Automotive)', ll: 12, ln: 12 },
+        { id: 'dc_48',  label: '48V DC (Telecom / Substation)', ll: 48, ln: 48 },
+        { id: 'dc_110', label: '110V DC (Switchgear Trip Bus)', ll: 110, ln: 110 }
+    ]
+};
 
 const WIRE_STYLES = {
     'L1':    { name: 'L1 (Brown)',   color: '#92400e', activeColor: '#f59e0b', dash: [] },
@@ -663,21 +748,21 @@ const COMPONENT_CATEGORIES = [
 const CATALOG = {
     'supply_3p_n_pe': {
         cat: 'sources', name: '3-Phase + N + PE Supply', defaultTag: 'X1', width: 100, height: 40,
-        isSource: true,
+        isSource: true, supplyKind: '3p', defaultSupplyLL: 400, defaultSupplyLN: 230,
         terminals: [
-            { id: 'L1', label: 'L1', x: -40, y: 20, potential: 'L1', voltage: 230 },
-            { id: 'L2', label: 'L2', x: -20, y: 20, potential: 'L2', voltage: 230 },
-            { id: 'L3', label: 'L3', x: 0,   y: 20, potential: 'L3', voltage: 230 },
-            { id: 'N',  label: 'N',  x: 20,  y: 20, potential: 'N',  voltage: 0 },
-            { id: 'PE', label: 'PE', x: 40,  y: 20, potential: 'PE', voltage: 0 }
+            { id: 'L1', label: 'L1', x: -40, y: 20, potential: 'L1' },
+            { id: 'L2', label: 'L2', x: -20, y: 20, potential: 'L2' },
+            { id: 'L3', label: 'L3', x: 0,   y: 20, potential: 'L3' },
+            { id: 'N',  label: 'N',  x: 20,  y: 20, potential: 'N'  },
+            { id: 'PE', label: 'PE', x: 40,  y: 20, potential: 'PE' }
         ]
     },
     'supply_1p_n': {
         cat: 'sources', name: '1-Phase Supply (L1 / N)', defaultTag: 'X2', width: 60, height: 40,
-        isSource: true,
+        isSource: true, supplyKind: '1p', defaultSupplyLL: 230, defaultSupplyLN: 230,
         terminals: [
-            { id: 'L1', label: 'L1', x: -20, y: 20, potential: 'L1', voltage: 230 },
-            { id: 'N',  label: 'N',  x: 20,  y: 20, potential: 'N',  voltage: 0 }
+            { id: 'L1', label: 'L1', x: -20, y: 20, potential: 'L1' },
+            { id: 'N',  label: 'N',  x: 20,  y: 20, potential: 'N'  }
         ]
     },
     'transformer_ac': {
@@ -694,17 +779,17 @@ const CATALOG = {
     },
     'supply_dc': {
         cat: 'sources', name: 'DC Supply (+DC / -DC)', defaultTag: 'G1', width: 60, height: 40,
-        isSource: true,
+        isSource: true, supplyKind: 'dc', defaultSupplyLL: 24, defaultSupplyLN: 24,
         terminals: [
-            { id: '+', label: '+DC', x: -20, y: 20, potential: 'DC+', voltage: 24 },
-            { id: '-', label: '-DC', x: 20,  y: 20, potential: 'DC-', voltage: 0 }
+            { id: '+', label: '+DC', x: -20, y: 20, potential: 'DC+' },
+            { id: '-', label: '-DC', x: 20,  y: 20, potential: 'DC-' }
         ]
     },
     'terminal_pe': {
         cat: 'sources', name: 'Protective Earth (PE)', defaultTag: 'PE', width: 40, height: 40,
         isSource: true,
         terminals: [
-            { id: 'PE', label: 'PE', x: 0, y: -20, potential: 'PE', voltage: 0 }
+            { id: 'PE', label: 'PE', x: 0, y: -20, potential: 'PE' }
         ]
     },
     'mcb_1p': {
@@ -867,7 +952,7 @@ const CATALOG = {
     },
     'coil': {
         cat: 'contactors', name: 'Contactor Coil (A1-A2)', defaultTag: 'KM1', width: 60, height: 80,
-        isCoil: true, coilType: 'standard', defaultRatedV: 0,
+        isCoil: true, coilType: 'standard', hasVoltageRating: true, defaultSupplyMode: 'ANY', defaultRatedV: 0,
         terminals: [
             { id: 'A1', label: 'A1', x: 0, y: -40 },
             { id: 'A2', label: 'A2', x: 0, y: 40 }
@@ -900,7 +985,7 @@ const CATALOG = {
     },
     'coil_ton': {
         cat: 'coils', name: 'On-Delay Timer Coil (TON)', defaultTag: 'KT1', width: 60, height: 80,
-        isCoil: true, coilType: 'ton', defaultDelay: 3.0, defaultRatedV: 0,
+        isCoil: true, coilType: 'ton', defaultDelay: 3.0, hasVoltageRating: true, defaultSupplyMode: 'ANY', defaultRatedV: 0,
         terminals: [
             { id: 'A1', label: 'A1', x: 0, y: -40 },
             { id: 'A2', label: 'A2', x: 0, y: 40 }
@@ -908,7 +993,7 @@ const CATALOG = {
     },
     'coil_tof': {
         cat: 'coils', name: 'Off-Delay Timer Coil (TOF)', defaultTag: 'KT2', width: 60, height: 80,
-        isCoil: true, coilType: 'tof', defaultDelay: 3.0, defaultRatedV: 0,
+        isCoil: true, coilType: 'tof', defaultDelay: 3.0, hasVoltageRating: true, defaultSupplyMode: 'ANY', defaultRatedV: 0,
         terminals: [
             { id: 'A1', label: 'A1', x: 0, y: -40 },
             { id: 'A2', label: 'A2', x: 0, y: 40 }
@@ -916,7 +1001,7 @@ const CATALOG = {
     },
     'coil_flasher': {
         cat: 'coils', name: 'Flasher / Pulse Relay Coil', defaultTag: 'KF1', width: 60, height: 80,
-        isCoil: true, coilType: 'flasher', defaultDelay: 0.6, defaultRatedV: 0,
+        isCoil: true, coilType: 'flasher', defaultDelay: 0.6, hasVoltageRating: true, defaultSupplyMode: 'ANY', defaultRatedV: 0,
         terminals: [
             { id: 'A1', label: 'A1', x: 0, y: -40 },
             { id: 'A2', label: 'A2', x: 0, y: 40 }
@@ -924,7 +1009,7 @@ const CATALOG = {
     },
     'coil_latch': {
         cat: 'coils', name: 'Impulse Latching Relay', defaultTag: 'KL1', width: 60, height: 80,
-        isCoil: true, coilType: 'latch', defaultRatedV: 0,
+        isCoil: true, coilType: 'latch', hasVoltageRating: true, defaultSupplyMode: 'ANY', defaultRatedV: 0,
         terminals: [
             { id: 'A1', label: 'A1', x: 0, y: -40 },
             { id: 'A2', label: 'A2', x: 0, y: 40 }
@@ -973,7 +1058,7 @@ const CATALOG = {
     },
     'motor_3p': {
         cat: 'motors', name: '3-Phase Induction Motor', defaultTag: 'M1', width: 80, height: 80,
-        isMotor: true, motorType: '3p',
+        isMotor: true, motorType: '3p', hasVoltageRating: true, defaultSupplyMode: 'AC', defaultRatedV: 0,
         terminals: [
             { id: 'U1', label: 'U1', x: -20, y: -40 },
             { id: 'V1', label: 'V1', x: 0,   y: -40 },
@@ -983,7 +1068,7 @@ const CATALOG = {
     },
     'motor_3p_2spd': {
         cat: 'motors', name: '2-Speed 3-Phase Induction Motor', defaultTag: 'M1', width: 100, height: 100,
-        isMotor: true, motorType: '3p_2spd',
+        isMotor: true, motorType: '3p_2spd', hasVoltageRating: true, defaultSupplyMode: 'AC', defaultRatedV: 0,
         terminals: [
             { id: '1U', label: '1U', x: -20, y: -40 },
             { id: '1V', label: '1V', x: 0,   y: -40 },
@@ -996,7 +1081,7 @@ const CATALOG = {
     },
     'motor_3p_sd': {
         cat: 'motors', name: '3-Phase Star-Delta Motor (6-Pin)', defaultTag: 'M1', width: 100, height: 100,
-        isMotor: true, motorType: '3p_sd',
+        isMotor: true, motorType: '3p_sd', hasVoltageRating: true, defaultSupplyMode: 'AC', defaultRatedV: 0,
         terminals: [
             { id: 'U1', label: 'U1', x: -20, y: -40 },
             { id: 'V1', label: 'V1', x: 0,   y: -40 },
@@ -1008,7 +1093,7 @@ const CATALOG = {
     },
     'motor_1p': {
         cat: 'motors', name: '1-Phase AC Motor', defaultTag: 'M2', width: 60, height: 80,
-        isMotor: true, motorType: '1p',
+        isMotor: true, motorType: '1p', hasVoltageRating: true, defaultSupplyMode: 'AC', defaultRatedV: 0,
         terminals: [
             { id: 'U1', label: 'U1', x: -20, y: -40 },
             { id: 'U2', label: 'U2', x: 20,  y: -40 }
@@ -1016,7 +1101,7 @@ const CATALOG = {
     },
     'motor_dc': {
         cat: 'motors', name: 'DC Permanent Magnet Motor', defaultTag: 'M3', width: 60, height: 80,
-        isMotor: true, motorType: 'dc',
+        isMotor: true, motorType: 'dc', hasVoltageRating: true, defaultSupplyMode: 'DC', defaultRatedV: 0,
         terminals: [
             { id: 'A1', label: '+', x: -20, y: -40 },
             { id: 'A2', label: '-', x: 20,  y: -40 }
@@ -1042,7 +1127,7 @@ const CATALOG = {
     },
     'pilot_lamp': {
         cat: 'motors', name: 'Pilot Indicator Lamp (X1-X2)', defaultTag: 'H1', width: 60, height: 80,
-        isLamp: true, defaultColor: '#22c55e',
+        isLamp: true, defaultColor: '#22c55e', hasVoltageRating: true, defaultSupplyMode: 'ANY', defaultRatedV: 0,
         terminals: [
             { id: 'X1', label: 'X1', x: 0, y: -40 },
             { id: 'X2', label: 'X2', x: 0, y: 40 }
@@ -1050,7 +1135,7 @@ const CATALOG = {
     },
     'buzzer': {
         cat: 'motors', name: 'Acoustic Buzzer / Horn', defaultTag: 'H2', width: 60, height: 80,
-        isBuzzer: true,
+        isBuzzer: true, hasVoltageRating: true, defaultSupplyMode: 'ANY', defaultRatedV: 0,
         terminals: [
             { id: 'X1', label: 'X1', x: 0, y: -40 },
             { id: 'X2', label: 'X2', x: 0, y: 40 }
@@ -1095,6 +1180,7 @@ const state = {
     hoveredWire: null,
     inspectorDraft: null,
     inspectorDirty: false,
+    needsSimRender: true,
     simRuntime: {
         coilTimers: {},
         coilEnergized: {},
@@ -1242,6 +1328,9 @@ function buildStarterTemplate(key) {
             delay: def.defaultDelay || 3.0,
             primaryV: def.defaultPrimaryV || 230,
             secondaryV: def.defaultSecondaryV || 24,
+            supplyLL: def.defaultSupplyLL || 400,
+            supplyLN: def.defaultSupplyLN || 230,
+            supplyMode: def.defaultSupplyMode || 'ANY',
             ratedV: def.defaultRatedV || 0,
             linkedMotor: def.defaultLinkedMotor || 'M1',
             tripDelay: def.defaultTripDelay || 2.5,
@@ -1280,7 +1369,6 @@ function buildStarterTemplate(key) {
                 makeComp('pilot_lamp', 'H2', 560, 340, { color: '#ef4444', comment: 'TRIP' })
             ],
             wires: [
-                // Power Circuit
                 makeWire('L1', [[140, 80], [140, 120]]),
                 makeWire('L2', [[160, 80], [160, 120]]),
                 makeWire('L3', [[180, 80], [180, 120]]),
@@ -1292,22 +1380,16 @@ function buildStarterTemplate(key) {
                 makeWire('L3', [[180, 320], [180, 360]]),
                 makeWire('PE', [[220, 80], [220, 400], [200, 400]]),
 
-                // Control Feed (L1 -> F1 -> F3 95)
                 makeWire('L1', [[140, 100], [360, 100]]),
                 makeWire('C1', [[360, 180], [360, 200]]),
-                // F3 96 -> S1 1
                 makeWire('C1', [[360, 280], [360, 300]]),
-                // S1 2 -> S2 3 & KM1 13
                 makeWire('C1', [[360, 380], [360, 400]]),
                 makeWire('C1', [[360, 390], [440, 390], [440, 400]]),
-                // S2 4 & KM1 14 -> KM1 A1 & H1 X1
                 makeWire('C1', [[360, 480], [360, 500]]),
                 makeWire('C1', [[440, 480], [440, 490], [360, 490]]),
                 makeWire('C1', [[360, 490], [480, 490], [480, 500]]),
-                // Overload Trip Lamp (F3 97-98 -> H2)
                 makeWire('C1', [[360, 190], [400, 190], [400, 200]]),
                 makeWire('C1', [[400, 280], [560, 280], [560, 300]]),
-                // Neutral Bus (N -> KM1 A2, H1 X2, H2 X2)
                 makeWire('N', [[200, 80], [200, 620], [360, 620], [360, 580]]),
                 makeWire('N', [[360, 620], [480, 620], [480, 580]]),
                 makeWire('N', [[480, 620], [560, 620], [560, 380]])
@@ -1339,44 +1421,35 @@ function buildStarterTemplate(key) {
                 makeComp('coil', 'KM2', 560, 520, { comment: 'REV' })
             ],
             wires: [
-                // Supply to Q1
                 makeWire('L1', [[140, 80], [140, 120]]),
                 makeWire('L2', [[160, 80], [160, 120]]),
                 makeWire('L3', [[180, 80], [180, 120]]),
-                // Q1 to KM1
                 makeWire('L1', [[140, 200], [140, 240]]),
                 makeWire('L2', [[160, 200], [160, 240]]),
                 makeWire('L3', [[180, 200], [180, 240]]),
-                // Q1 to KM2 (L1 & L3 swapped on output for reversing)
                 makeWire('L1', [[140, 210], [240, 210], [240, 240]]),
                 makeWire('L2', [[160, 220], [260, 220], [260, 240]]),
                 makeWire('L3', [[180, 230], [280, 230], [280, 240]]),
-                // KM1 to M1
                 makeWire('L1', [[140, 320], [140, 380]]),
                 makeWire('L2', [[160, 320], [160, 380]]),
                 makeWire('L3', [[180, 320], [180, 380]]),
-                // KM2 output swapped (Pin 2 -> W1, Pin 4 -> V1, Pin 6 -> U1)
                 makeWire('L3', [[280, 320], [280, 340], [140, 340]]),
                 makeWire('L2', [[260, 320], [260, 350], [160, 350]]),
                 makeWire('L1', [[240, 320], [240, 360], [180, 360]]),
                 makeWire('PE', [[220, 80], [220, 420], [200, 420]]),
 
-                // Control Circuit
                 makeWire('L1', [[140, 100], [420, 100], [420, 80]]),
                 makeWire('C1', [[420, 160], [420, 180]]),
                 makeWire('C1', [[420, 260], [420, 280]]),
                 makeWire('C1', [[420, 270], [480, 270], [480, 280]]),
                 makeWire('C1', [[480, 270], [560, 270], [560, 280]]),
                 makeWire('C1', [[560, 270], [620, 270], [620, 280]]),
-                // Forward branch
                 makeWire('C1', [[420, 360], [420, 380]]),
                 makeWire('C1', [[480, 360], [480, 370], [420, 370]]),
                 makeWire('C1', [[420, 460], [420, 480]]),
-                // Reverse branch
                 makeWire('C1', [[560, 360], [560, 380]]),
                 makeWire('C1', [[620, 360], [620, 370], [560, 370]]),
                 makeWire('C1', [[560, 460], [560, 480]]),
-                // Neutral
                 makeWire('N', [[200, 80], [200, 600], [420, 600], [420, 560]]),
                 makeWire('N', [[420, 600], [560, 600], [560, 560]])
             ]
@@ -1409,7 +1482,6 @@ function buildStarterTemplate(key) {
                 makeComp('coil', 'KM3', 720, 540, { comment: 'DELTA' })
             ],
             wires: [
-                // Power supply -> Q1 -> KM1 -> M1 Top (U1, V1, W1)
                 makeWire('L1', [[140, 80], [140, 120]]),
                 makeWire('L2', [[160, 80], [160, 120]]),
                 makeWire('L3', [[180, 80], [180, 120]]),
@@ -1425,14 +1497,14 @@ function buildStarterTemplate(key) {
                 makeWire('L2', [[160, 220], [300, 220], [300, 300]]),
                 makeWire('L3', [[180, 230], [320, 230], [320, 300]]),
 
-                // M1 Bottom (W2=-20->140, U2=0->160, V2=20->180 at y=460)
-                // Delta output: KM3 pin 2(280,380)->W2(140,460), pin 4(300,380)->U2(160,460), pin 6(320,380)->V2(180,460)
+                // M1 Bottom (W2=140, U2=160, V2=180 at y=460)
                 makeWire('L1', [[280, 380], [280, 410], [240, 410], [240, 480], [140, 480], [140, 460]]),
                 makeWire('L2', [[300, 380], [300, 420], [250, 420], [250, 490], [160, 490], [160, 460]]),
                 makeWire('L3', [[320, 380], [320, 430], [260, 430], [260, 500], [180, 500], [180, 460]]),
 
-                // Star Contactor KM2 top shorted (Star point) & bottom tied to W2, U2, V2
-                makeWire('C1', [[280, 440], [320, 440]]),
+                // Star Contactor KM2 top star-point bridge (explicit pin-to-pin links)
+                makeWire('C1', [[280, 440], [300, 440]]),
+                makeWire('C1', [[300, 440], [320, 440]]),
                 makeWire('L1', [[280, 520], [140, 520], [140, 480]]),
                 makeWire('L2', [[300, 520], [160, 520], [160, 490]]),
                 makeWire('L3', [[320, 520], [180, 520], [180, 500]]),
@@ -1444,17 +1516,13 @@ function buildStarterTemplate(key) {
                 makeWire('C1', [[460, 270], [520, 270], [520, 280]]),
                 makeWire('C1', [[460, 360], [460, 500]]),
                 makeWire('C1', [[520, 360], [520, 380], [460, 380]]),
-                // Distribute Start bus to KT1, Star branch, Delta branch
                 makeWire('C1', [[460, 380], [540, 380], [540, 500]]),
                 makeWire('C1', [[540, 380], [620, 380], [620, 320]]),
                 makeWire('C1', [[620, 320], [720, 320]]),
-                // Star interlock -> KM2
                 makeWire('C1', [[620, 400], [620, 410]]),
                 makeWire('C1', [[620, 490], [620, 500]]),
-                // Delta interlock -> KM3
                 makeWire('C1', [[720, 400], [720, 410]]),
                 makeWire('C1', [[720, 490], [720, 500]]),
-                // Neutral
                 makeWire('N', [[200, 80], [200, 620], [460, 620], [460, 580]]),
                 makeWire('N', [[460, 620], [540, 620], [540, 580]]),
                 makeWire('N', [[540, 620], [620, 620], [620, 580]]),
@@ -1463,7 +1531,7 @@ function buildStarterTemplate(key) {
         };
     }
 
-    // 2-Speed Separate Winding Motor Control
+    // 2-Speed Separate Winding Motor Control (non-overlapping bus routing)
     return {
         name: '2-Speed Motor Control (LOW / HIGH)',
         components: [
@@ -1496,14 +1564,14 @@ function buildStarterTemplate(key) {
             makeWire('L1', [[140, 210], [260, 210], [260, 240]]),
             makeWire('L2', [[160, 220], [280, 220], [280, 240]]),
             makeWire('L3', [[180, 230], [300, 230], [300, 240]]),
-            // Low speed winding 1U, 1V, 1W
+            // Low speed winding 1U, 1V, 1W (top of M1 at y=380)
             makeWire('L1', [[140, 320], [140, 380]]),
             makeWire('L2', [[160, 320], [160, 380]]),
             makeWire('L3', [[180, 320], [180, 380]]),
-            // High speed winding 2U, 2V, 2W (bottom of M1 at y=460)
-            makeWire('L1', [[260, 320], [260, 480], [140, 480], [140, 460]]),
-            makeWire('L2', [[280, 320], [280, 490], [160, 490], [160, 460]]),
-            makeWire('L3', [[300, 320], [300, 500], [180, 500], [180, 460]]),
+            // High speed winding 2U, 2V, 2W (bottom of M1 at y=460, routed cleanly below M1)
+            makeWire('L1', [[260, 320], [260, 490], [140, 490], [140, 460]]),
+            makeWire('L2', [[280, 320], [280, 500], [160, 500], [160, 460]]),
+            makeWire('L3', [[300, 320], [300, 510], [180, 510], [180, 460]]),
             makeWire('PE', [[220, 80], [220, 420], [200, 420]]),
 
             // Control
@@ -1539,9 +1607,6 @@ function loadTemplate(key) {
     showToast(`Loaded: ${tpl.name}`);
 }
 
-// =========================================================================
-// HELP MENU DROPDOWN (DESKTOP ONLY)
-// =========================================================================
 function setHelpMenuOpen(isOpen) {
     const menu = document.getElementById('menu-help');
     const btn = document.getElementById('btn-help-menu');
@@ -1565,9 +1630,6 @@ function toggleHelpMenu() {
     setHelpMenuOpen(menu.classList.contains('hidden'));
 }
 
-// =========================================================================
-// EXPORT / IMPORT JSON & PNG SCHEMATIC EXPORT
-// =========================================================================
 function getDefaultSchematicFilename(ext = 'json') {
     const now = new Date();
     const yyyy = now.getFullYear();
@@ -1579,7 +1641,7 @@ function getDefaultSchematicFilename(ext = 'json') {
 async function exportSchematicToFile() {
     const payload = {
         app: 'Motor Control Simulator',
-        version: '2.0',
+        version: '3.0',
         exportedAt: new Date().toISOString(),
         ...deepCloneScene()
     };
@@ -1664,6 +1726,9 @@ function loadSchematicObject(parsed, sourceName = '') {
                 delay: Number.isFinite(Number(c.delay)) ? Number(c.delay) : (def.defaultDelay || 3.0),
                 primaryV: Number.isFinite(Number(c.primaryV)) ? Number(c.primaryV) : (def.defaultPrimaryV || 230),
                 secondaryV: Number.isFinite(Number(c.secondaryV)) ? Number(c.secondaryV) : (def.defaultSecondaryV || 24),
+                supplyLL: Number.isFinite(Number(c.supplyLL)) ? Number(c.supplyLL) : (def.defaultSupplyLL || 400),
+                supplyLN: Number.isFinite(Number(c.supplyLN)) ? Number(c.supplyLN) : (def.defaultSupplyLN || 230),
+                supplyMode: typeof c.supplyMode === 'string' ? c.supplyMode : (def.defaultSupplyMode || 'ANY'),
                 ratedV: Number.isFinite(Number(c.ratedV)) ? Number(c.ratedV) : (def.defaultRatedV || 0),
                 linkedMotor: typeof c.linkedMotor === 'string' ? c.linkedMotor : (def.defaultLinkedMotor || 'M1'),
                 tripDelay: Number.isFinite(Number(c.tripDelay)) ? Number(c.tripDelay) : (def.defaultTripDelay || 2.5),
@@ -1744,9 +1809,6 @@ async function triggerImportFromFileExplorer() {
     }
 }
 
-// =========================================================================
-// AUDIO ENGINE WITH NATIVE WEB AUDIO API OFFLINE FALLBACK
-// =========================================================================
 let buzzerSynth = null;
 let clickSynth = null;
 let buzzerLoopActive = false;
@@ -1818,9 +1880,7 @@ function playClickSound() {
 }
 
 function setBuzzerSound(active) {
-    if (!state.soundEnabled) {
-        active = false;
-    }
+    if (!state.soundEnabled) active = false;
     if (buzzerSynth) {
         try {
             if (active && !buzzerLoopActive) {
@@ -1884,12 +1944,25 @@ function getComponentTerminalsWorld(comp) {
     if (!def || !def.terminals) return [];
     return def.terminals.map(t => {
         const rp = rotatePoint(t.x, t.y, comp.rotation || 0);
+        let termV = null;
+        if (def.isSource) {
+            if (def.supplyKind === '3p') {
+                termV = (t.potential === 'L1' || t.potential === 'L2' || t.potential === 'L3')
+                    ? (Number(comp.supplyLN) || 230)
+                    : 0;
+            } else if (def.supplyKind === '1p') {
+                termV = t.potential === 'L1' ? (Number(comp.supplyLN) || 230) : 0;
+            } else if (def.supplyKind === 'dc') {
+                termV = t.potential === 'DC+' ? (Number(comp.supplyLN) || 24) : 0;
+            }
+        }
         return {
             compId: comp.id,
             termId: t.id,
             label: (comp.terminalLabels && comp.terminalLabels[t.id]) || t.label,
             potential: t.potential || null,
-            voltage: typeof t.voltage === 'number' ? t.voltage : null,
+            voltage: termV,
+            supplyLL: def.supplyKind === '3p' ? (Number(comp.supplyLL) || 400) : null,
             x: Math.round(comp.x + rp.x),
             y: Math.round(comp.y + rp.y)
         };
@@ -2222,9 +2295,6 @@ function computeJunctionDots() {
     return Array.from(junctionMap.values());
 }
 
-// =========================================================================
-// COIL CROSS-REFERENCE HELPER (IEC 60617 CONTACT MIRROR)
-// =========================================================================
 function getCoilCrossRefSummary(tagUpper) {
     if (!tagUpper) return '';
     const refs = [];
@@ -2254,7 +2324,7 @@ function getCoilCrossRefSummary(tagUpper) {
 }
 
 // =========================================================================
-// ELECTRICAL GRAPH & MULTI-VOLTAGE / ISOLATED TRANSFORMER / BRIDGE SOLVER
+// ELECTRICAL GRAPH & MULTI-VOLTAGE / TRANSFORMER / DIODE / BRIDGE SOLVER
 // =========================================================================
 function buildElectricalGraph() {
     const parent = new Map();
@@ -2473,9 +2543,10 @@ function buildElectricalGraph() {
 
     const nodePotentials = {};
     const nodeVoltages = {};
+    const nodeLineVoltages = {};
     const energizedRoots = new Set();
 
-    function propagateDirect(startKey, pot, voltage = 0) {
+    function propagateDirect(startKey, pot, voltage = 0, lineV = 0) {
         if (!startKey) return;
         const startRoot = find(startKey);
         const visited = new Set([startRoot]);
@@ -2488,6 +2559,9 @@ function buildElectricalGraph() {
                 nodeVoltages[curr] = Math.max(nodeVoltages[curr] || 0, voltage);
             } else if (!(curr in nodeVoltages)) {
                 nodeVoltages[curr] = 0;
+            }
+            if (lineV > 0) {
+                nodeLineVoltages[curr] = Math.max(nodeLineVoltages[curr] || 0, lineV);
             }
             if (pot !== 'N' && pot !== 'PE' && pot !== 'DC-' && pot !== 'SEC_N') {
                 energizedRoots.add(curr);
@@ -2504,40 +2578,41 @@ function buildElectricalGraph() {
         }
     }
 
-    const sourceSeeds = [];
     for (const comp of state.components) {
         const def = CATALOG[comp.type];
-        if (!def) continue;
-        const tMap = compTermKeys.get(comp.id);
-        if (def.isSource) {
-            for (const t of def.terminals) {
-                if (t.potential && tMap[t.id]) {
-                    sourceSeeds.push({ key: tMap[t.id], pot: t.potential, voltage: t.voltage || 0 });
-                }
+        if (!def || !def.isSource) continue;
+        const terms = getComponentTerminalsWorld(comp);
+        for (const t of terms) {
+            if (t.potential) {
+                propagateDirect(`${t.x},${t.y}`, t.potential, t.voltage || 0, t.supplyLL || 0);
             }
         }
     }
 
-    for (const s of sourceSeeds) {
-        propagateDirect(s.key, s.pot, s.voltage);
-    }
-
-    // Isolated Step-Down Transformers (supports IEC 60204-1 PE-bonded X2 secondary!)
-    for (const comp of state.components) {
-        const def = CATALOG[comp.type];
-        if (!def || !def.isTransformer) continue;
-        const tMap = compTermKeys.get(comp.id);
-        const rH1 = graphCheckRoot(find, tMap['H1']);
-        const rH2 = graphCheckRoot(find, tMap['H2']);
-        const priDiff = getPotentialVoltageDiff(nodePotentials[rH1], nodeVoltentials[rH2], nodeVoltages[rH1], nodeVoltages[rH2]);
-        if (priDiff > 0) {
-            const secV = Number(comp.secondaryV ?? def.defaultSecondaryV ?? 24);
-            propagateDirect(tMap['X1'], 'SEC_L', secV);
-            propagateDirect(tMap['X2'], 'SEC_N', 0);
+    // Multi-pass Step-Down Transformer propagation (supports chained transformers & PE-bonded X2)
+    for (let tPass = 0; tPass < 3; tPass++) {
+        for (const comp of state.components) {
+            const def = CATALOG[comp.type];
+            if (!def || !def.isTransformer) continue;
+            const tMap = compTermKeys.get(comp.id);
+            const rH1 = graphCheckRoot(find, tMap['H1']);
+            const rH2 = graphCheckRoot(find, tMap['H2']);
+            const priInfo = evaluatePotentialPair(
+                nodePotentials[rH1], nodePotentials[rH2],
+                nodeVoltages[rH1], nodeVoltages[rH2],
+                nodeLineVoltages[rH1], nodeLineVoltages[rH2]
+            );
+            if (priInfo.valid && priInfo.mode === 'AC') {
+                const priRated = Math.max(1, Number(comp.primaryV ?? def.defaultPrimaryV ?? 230));
+                const secRated = Math.max(1, Number(comp.secondaryV ?? def.defaultSecondaryV ?? 24));
+                const actualSecV = Math.round(secRated * (priInfo.voltage / priRated));
+                propagateDirect(tMap['X1'], 'SEC_L', actualSecV, actualSecV);
+                propagateDirect(tMap['X2'], 'SEC_N', 0, 0);
+            }
         }
     }
 
-    // Short-circuit checks (allowing SEC_N + PE bonding per IEC 60204-1)
+    // Short-circuit checks
     for (const [root, pots] of Object.entries(nodePotentials)) {
         const liveAC = ['L1', 'L2', 'L3'].filter(p => pots.has(p));
         if (liveAC.length >= 2) {
@@ -2554,76 +2629,38 @@ function buildElectricalGraph() {
         }
     }
 
-    // Diode & Bridge Rectifier DC+ propagation
-    const dcPlusQueue = [];
-    const dcPlusVisited = new Set();
+    // Diode & Bridge Rectifier DC+ and DC- propagation
+    for (const comp of state.components) {
+        const def = CATALOG[comp.type];
+        const tMap = compTermKeys.get(comp.id);
+        if (!def || !tMap) continue;
 
-    function seedDCPlus(root, voltage) {
-        if (!root || dcPlusVisited.has(root)) return;
-        dcPlusVisited.add(root);
-        dcPlusQueue.push(root);
-        if (!nodePotentials[root]) nodePotentials[root] = new Set();
-        nodePotentials[root].add('DC+');
-        nodeVoltages[root] = Math.max(nodeVoltages[root] || 0, voltage || 24);
-        energizedRoots.add(root);
-    }
+        if (def.isDiode) {
+            const rA = find(tMap['A']);
+            const rK = find(tMap['K']);
+            const aPots = nodePotentials[rA];
+            const kPots = nodePotentials[rK];
 
-    for (const [anodeRoot, cathodes] of diodeAdj.entries()) {
-        const aPots = nodePotentials[anodeRoot];
-        const hasHotFeed = aPots && (aPots.has('L1') || aPots.has('L2') || aPots.has('L3') || aPots.has('SEC_L') || aPots.has('DC+'));
-        if (hasHotFeed) {
-            const v = nodeVoltages[anodeRoot] || 24;
-            for (const kRoot of cathodes) {
-                seedDCPlus(kRoot, v);
+            // Forward bias: AC live or DC+ at Anode -> feeds DC+ at Cathode
+            if (aPots && (aPots.has('L1') || aPots.has('L2') || aPots.has('L3') || aPots.has('SEC_L') || aPots.has('DC+'))) {
+                const v = nodeVoltages[rA] || 24;
+                propagateDirect(tMap['K'], 'DC+', v, v);
             }
-        }
-    }
-
-    while (dcPlusQueue.length > 0) {
-        const curr = dcPlusQueue.shift();
-        const v = nodeVoltages[curr] || 24;
-        const condNeighbors = condAdj.get(curr);
-        if (condNeighbors) {
-            for (const nxt of condNeighbors) {
-                seedDCPlus(nxt, v);
+            // Return path: AC neutral/return or DC- at Cathode -> feeds DC- at Anode
+            if (kPots && (kPots.has('N') || kPots.has('SEC_N') || kPots.has('DC-'))) {
+                propagateDirect(tMap['A'], 'DC-', 0, 0);
             }
-        }
-        const diodeTargets = diodeAdj.get(curr);
-        if (diodeTargets) {
-            for (const nxt of diodeTargets) {
-                seedDCPlus(nxt, v);
-            }
-        }
-    }
-
-    // Diode & Bridge Rectifier DC- return path propagation
-    for (const [anodeRoot, cathodes] of diodeAdj.entries()) {
-        let feedsDCPlus = false;
-        for (const kRoot of cathodes) {
-            if (nodePotentials[kRoot] && nodePotentials[kRoot].has('DC+')) {
-                feedsDCPlus = true;
-                break;
-            }
-        }
-        if (feedsDCPlus) {
-            const aPots = nodePotentials[anodeRoot];
-            if (aPots && (aPots.has('L1') || aPots.has('L2') || aPots.has('L3') || aPots.has('N') || aPots.has('SEC_L') || aPots.has('SEC_N') || aPots.has('DC-'))) {
-                const retVisited = new Set([anodeRoot]);
-                const retQueue = [anodeRoot];
-                while (retQueue.length > 0) {
-                    const rCurr = retQueue.shift();
-                    if (!nodePotentials[rCurr]) nodePotentials[rCurr] = new Set();
-                    nodePotentials[rCurr].add('DC-');
-                    const cNbrs = condAdj.get(rCurr);
-                    if (cNbrs) {
-                        for (const nxt of cNbrs) {
-                            if (!retVisited.has(nxt)) {
-                                retVisited.add(nxt);
-                                retQueue.push(nxt);
-                            }
-                        }
-                    }
-                }
+        } else if (def.isBridgeRectifier) {
+            const rAC1 = find(tMap['AC1']);
+            const rAC2 = find(tMap['AC2']);
+            const acInfo = evaluatePotentialPair(
+                nodePotentials[rAC1], nodePotentials[rAC2],
+                nodeVoltages[rAC1], nodeVoltages[rAC2],
+                nodeLineVoltages[rAC1], nodeLineVoltages[rAC2]
+            );
+            if (acInfo.valid && acInfo.mode === 'AC') {
+                propagateDirect(tMap['DC+'], 'DC+', acInfo.voltage, acInfo.voltage);
+                propagateDirect(tMap['DC-'], 'DC-', 0, 0);
             }
         }
     }
@@ -2651,6 +2688,7 @@ function buildElectricalGraph() {
         compTermKeys,
         nodePotentials,
         nodeVoltages,
+        nodeLineVoltages,
         energizedRoots
     };
 }
@@ -2659,49 +2697,83 @@ function graphCheckRoot(findFn, k) {
     return k ? findFn(k) : null;
 }
 
-function getPotentialVoltageDiff(potsA, potsB, vA = 0, vB = 0) {
-    if (!potsA || !potsB) return 0;
+function evaluatePotentialPair(potsA, potsB, vA = 0, vB = 0, llA = 0, llB = 0) {
+    if (!potsA || !potsB) return { valid: false, voltage: 0, mode: null };
+
     const hotA = ['L1', 'L2', 'L3'].filter(p => potsA.has(p));
     const hotB = ['L1', 'L2', 'L3'].filter(p => potsB.has(p));
 
+    // Phase-to-Neutral or Phase-to-PE (AC)
     if (hotA.length === 1 && (potsB.has('N') || potsB.has('PE')) && hotB.length === 0) {
-        return vA || 230;
+        return { valid: true, voltage: vA || 230, mode: 'AC' };
     }
     if (hotB.length === 1 && (potsA.has('N') || potsA.has('PE')) && hotA.length === 0) {
-        return vB || 230;
+        return { valid: true, voltage: vB || 230, mode: 'AC' };
     }
+
+    // Phase-to-Phase (AC Line-to-Line)
     if (hotA.length === 1 && hotB.length === 1 && hotA[0] !== hotB[0]) {
-        return Math.round((vA || 230) * 1.732);
+        const lineV = Math.max(llA, llB) || Math.round((vA || 230) * 1.732);
+        return { valid: true, voltage: lineV, mode: 'AC' };
     }
-    if (potsA.has('SEC_L') && potsB.has('SEC_N')) {
-        return vA || 24;
+
+    // Transformer Secondary (AC)
+    if (potsA.has('SEC_L') && (potsB.has('SEC_N') || potsB.has('PE'))) {
+        return { valid: true, voltage: vA || 24, mode: 'AC' };
     }
-    if (potsB.has('SEC_L') && potsA.has('SEC_N')) {
-        return vB || 24;
+    if (potsB.has('SEC_L') && (potsA.has('SEC_N') || potsA.has('PE'))) {
+        return { valid: true, voltage: vB || 24, mode: 'AC' };
     }
+
+    // DC Supply / Rectified DC
     const dcPlusA = potsA.has('DC+') && !potsA.has('DC-');
     const dcMinusB = potsB.has('DC-') && !potsB.has('DC+');
     const dcPlusB = potsB.has('DC+') && !potsB.has('DC-');
     const dcMinusA = potsA.has('DC-') && !potsA.has('DC+');
     if ((dcPlusA && dcMinusB) || (dcPlusB && dcMinusA)) {
-        return Math.max(vA, vB) || 24;
+        return { valid: true, voltage: Math.max(vA, vB) || 24, mode: 'DC' };
     }
-    return 0;
+
+    // Half-wave Diode DC+ against N / SEC_N
+    if (dcPlusA && (potsB.has('N') || potsB.has('SEC_N'))) {
+        return { valid: true, voltage: vA || 24, mode: 'DC' };
+    }
+    if (dcPlusB && (potsA.has('N') || potsA.has('SEC_N'))) {
+        return { valid: true, voltage: vB || 24, mode: 'DC' };
+    }
+
+    return { valid: false, voltage: 0, mode: null };
 }
 
-function hasValidPotentialDiff(potsA, potsB, vA = 0, vB = 0) {
-    return getPotentialVoltageDiff(potsA, potsB, vA, vB) > 0;
+function validateLoadSupply(comp, def, supplyInfo) {
+    if (!supplyInfo.valid) return { ok: false, fault: null };
+    const reqMode = (comp.supplyMode || def.defaultSupplyMode || 'ANY').toUpperCase();
+    const ratedV = Number(comp.ratedV || 0);
+    const tag = comp.tag || def.defaultTag;
+
+    if (reqMode === 'AC' && supplyInfo.mode === 'DC') {
+        return { ok: false, fault: `${tag}: AC-only device fed with DC (${supplyInfo.voltage}V DC)!` };
+    }
+    if (reqMode === 'DC' && supplyInfo.mode === 'AC') {
+        return { ok: false, fault: `${tag}: DC-only device fed with AC (${supplyInfo.voltage}V AC)!` };
+    }
+    if (ratedV > 0 && supplyInfo.voltage > ratedV * 1.25) {
+        return { ok: false, fault: `${tag} Overvoltage Fault (${supplyInfo.voltage}V ${supplyInfo.mode} applied to ${ratedV}V device)!` };
+    }
+    return { ok: true, fault: null };
 }
 
 function stepSimulation(dt) {
     if (!state.isSimulating || state.shortCircuitError) return;
     const safeDt = Math.min(Math.max(dt, 0.001), 0.1);
+    let anyActiveTimer = false;
 
     let graph = null;
     for (let pass = 0; pass < 6; pass++) {
         graph = buildElectricalGraph();
         if (graph.shortCircuit) {
             triggerShortCircuit(graph.shortCircuit);
+            state.needsSimRender = true;
             return;
         }
 
@@ -2714,11 +2786,16 @@ function stepSimulation(dt) {
             const tMap = graph.compTermKeys.get(comp.id);
             const r1 = graph.find(tMap['A1']);
             const r2 = graph.find(tMap['A2']);
-            const appliedV = getPotentialVoltageDiff(graph.nodePotentials[r1], graph.nodePotentials[r2], graph.nodeVoltages[r1], graph.nodeVoltages[r2]);
-            if (appliedV > 0) {
-                const ratedV = Number(comp.ratedV || 0);
-                if (ratedV > 0 && appliedV > ratedV * 1.35) {
-                    triggerShortCircuit(`Coil ${tag} Overvoltage Burnout (${appliedV}V applied to ${ratedV}V coil)!`);
+            const sup = evaluatePotentialPair(
+                graph.nodePotentials[r1], graph.nodePotentials[r2],
+                graph.nodeVoltages[r1], graph.nodeVoltages[r2],
+                graph.nodeLineVoltages[r1], graph.nodeLineVoltages[r2]
+            );
+            if (sup.valid) {
+                const check = validateLoadSupply(comp, def, sup);
+                if (!check.ok && check.fault) {
+                    triggerShortCircuit(check.fault);
+                    state.needsSimRender = true;
                     return;
                 }
                 nextEnergizedByTag[tag] = true;
@@ -2752,6 +2829,7 @@ function stepSimulation(dt) {
                 }
             } else if (def.coilType === 'ton') {
                 if (isEn) {
+                    if ((state.simRuntime.coilTimers[tag] || 0) < delay) anyActiveTimer = true;
                     if (pass === 0) {
                         state.simRuntime.coilTimers[tag] = Math.min(delay, (state.simRuntime.coilTimers[tag] || 0) + safeDt);
                     }
@@ -2777,6 +2855,7 @@ function stepSimulation(dt) {
                         playClickSound();
                     }
                 } else {
+                    if ((state.simRuntime.coilTimers[tag] || 0) > 0) anyActiveTimer = true;
                     if (pass === 0 && (state.simRuntime.coilTimers[tag] || 0) > 0) {
                         state.simRuntime.coilTimers[tag] = Math.max(0, (state.simRuntime.coilTimers[tag] || 0) - safeDt);
                     }
@@ -2788,6 +2867,7 @@ function stepSimulation(dt) {
                 }
             } else if (def.coilType === 'flasher') {
                 if (isEn) {
+                    anyActiveTimer = true;
                     if (pass === 0) {
                         state.simRuntime.coilTimers[tag] = (state.simRuntime.coilTimers[tag] || 0) + safeDt;
                     }
@@ -2809,11 +2889,13 @@ function stepSimulation(dt) {
         }
 
         if (!changed) break;
+        state.needsSimRender = true;
     }
 
     graph = buildElectricalGraph();
     if (graph.shortCircuit) {
         triggerShortCircuit(graph.shortCircuit);
+        state.needsSimRender = true;
         return;
     }
 
@@ -2857,21 +2939,57 @@ function stepSimulation(dt) {
         if (def.isLamp) {
             const r1 = graph.find(tMap['X1']);
             const r2 = graph.find(tMap['X2']);
-            lampStates[comp.id] = hasValidPotentialDiff(graph.nodePotentials[r1], graph.nodePotentials[r2], graph.nodeVoltages[r1], graph.nodeVoltages[r2]);
+            const sup = evaluatePotentialPair(
+                graph.nodePotentials[r1], graph.nodePotentials[r2],
+                graph.nodeVoltages[r1], graph.nodeVoltages[r2],
+                graph.nodeLineVoltages[r1], graph.nodeLineVoltages[r2]
+            );
+            if (sup.valid) {
+                const check = validateLoadSupply(comp, def, sup);
+                if (!check.ok && check.fault) {
+                    triggerShortCircuit(check.fault);
+                    state.needsSimRender = true;
+                    return;
+                }
+                lampStates[comp.id] = true;
+            } else {
+                lampStates[comp.id] = false;
+            }
         } else if (def.isBuzzer) {
             const r1 = graph.find(tMap['X1']);
             const r2 = graph.find(tMap['X2']);
-            if (hasValidPotentialDiff(graph.nodePotentials[r1], graph.nodePotentials[r2], graph.nodeVoltages[r1], graph.nodeVoltages[r2])) anyBuzzer = true;
+            const sup = evaluatePotentialPair(
+                graph.nodePotentials[r1], graph.nodePotentials[r2],
+                graph.nodeVoltages[r1], graph.nodeVoltages[r2],
+                graph.nodeLineVoltages[r1], graph.nodeLineVoltages[r2]
+            );
+            if (sup.valid) {
+                const check = validateLoadSupply(comp, def, sup);
+                if (!check.ok && check.fault) {
+                    triggerShortCircuit(check.fault);
+                    state.needsSimRender = true;
+                    return;
+                }
+                anyBuzzer = true;
+            }
         } else if (def.isMotor) {
             const mTag = (comp.tag || '').trim().toUpperCase();
             if (def.motorType === '3p') {
-                const pU = graph.nodePotentials[graph.find(tMap['U1'])];
+                const rU = graph.find(tMap['U1']);
+                const pU = graph.nodePotentials[rU];
                 const pV = graph.nodePotentials[graph.find(tMap['V1'])];
                 const pW = graph.nodePotentials[graph.find(tMap['W1'])];
                 const getPh = s => s ? (s.has('L1') ? 'L1' : s.has('L2') ? 'L2' : s.has('L3') ? 'L3' : null) : null;
                 const u = getPh(pU), v = getPh(pV), w = getPh(pW);
                 const presentCount = [u, v, w].filter(Boolean).length;
                 if (u && v && w && u !== v && v !== w && u !== w) {
+                    const lineV = graph.nodeLineVoltages[rU] || 400;
+                    const check = validateLoadSupply(comp, def, { valid: true, voltage: lineV, mode: 'AC' });
+                    if (!check.ok && check.fault) {
+                        triggerShortCircuit(check.fault);
+                        state.needsSimRender = true;
+                        return;
+                    }
                     const seq = `${u}-${v}-${w}`;
                     const dir = (seq === 'L1-L2-L3' || seq === 'L2-L3-L1' || seq === 'L3-L1-L2') ? 'CW' : 'CCW';
                     motorStates[comp.id] = { running: true, dir, mode: '3~', fault: null };
@@ -2883,27 +3001,45 @@ function stepSimulation(dt) {
                 }
             } else if (def.motorType === '3p_2spd') {
                 const getPh = s => s ? (s.has('L1') ? 'L1' : s.has('L2') ? 'L2' : s.has('L3') ? 'L3' : null) : null;
-                const u1 = getPh(graph.nodePotentials[graph.find(tMap['1U'])]);
+                const r1U = graph.find(tMap['1U']);
+                const r2U = graph.find(tMap['2U']);
+                const u1 = getPh(graph.nodePotentials[r1U]);
                 const v1 = getPh(graph.nodePotentials[graph.find(tMap['1V'])]);
                 const w1 = getPh(graph.nodePotentials[graph.find(tMap['1W'])]);
-                const u2 = getPh(graph.nodePotentials[graph.find(tMap['2U'])]);
+                const u2 = getPh(graph.nodePotentials[r2U]);
                 const v2 = getPh(graph.nodePotentials[graph.find(tMap['2V'])]);
                 const w2 = getPh(graph.nodePotentials[graph.find(tMap['2W'])]);
 
                 const hasLow = !!(u1 && v1 && w1 && u1 !== v1 && v1 !== w1 && u1 !== w1);
                 const hasHigh = !!(u2 && v2 && w2 && u2 !== v2 && v2 !== w2 && u2 !== w2);
 
-                if (hasHigh) {
+                if (hasHigh && !hasLow) {
+                    const lineV = graph.nodeLineVoltages[r2U] || 400;
+                    const check = validateLoadSupply(comp, def, { valid: true, voltage: lineV, mode: 'AC' });
+                    if (!check.ok && check.fault) {
+                        triggerShortCircuit(check.fault);
+                        state.needsSimRender = true;
+                        return;
+                    }
                     const seq2 = `${u2}-${v2}-${w2}`;
                     const dir = (seq2 === 'L1-L2-L3' || seq2 === 'L2-L3-L1' || seq2 === 'L3-L1-L2') ? 'CW' : 'CCW';
-                    motorStates[comp.id] = { running: true, dir, mode: 'HIGH', speedFactor: 2.0, fault: null };
+                    motorStates[comp.id] = { running: true, dir, mode: 'HIGH', speedFactor: 2.2, fault: null };
                     anyMotorSpinning = true;
-                    maxSpeedFactor = Math.max(maxSpeedFactor, 2.0);
-                } else if (hasLow) {
+                    maxSpeedFactor = Math.max(maxSpeedFactor, 2.2);
+                } else if (hasLow && !hasHigh) {
+                    const lineV = graph.nodeLineVoltages[r1U] || 400;
+                    const check = validateLoadSupply(comp, def, { valid: true, voltage: lineV, mode: 'AC' });
+                    if (!check.ok && check.fault) {
+                        triggerShortCircuit(check.fault);
+                        state.needsSimRender = true;
+                        return;
+                    }
                     const seq1 = `${u1}-${v1}-${w1}`;
                     const dir = (seq1 === 'L1-L2-L3' || seq1 === 'L2-L3-L1' || seq1 === 'L3-L1-L2') ? 'CW' : 'CCW';
                     motorStates[comp.id] = { running: true, dir, mode: 'LOW', speedFactor: 1.0, fault: null };
                     anyMotorSpinning = true;
+                } else if (hasLow && hasHigh) {
+                    motorStates[comp.id] = { running: false, fault: 'BOTH WINDINGS ON' };
                 } else {
                     const anyPartial = [u1, v1, w1, u2, v2, w2].filter(Boolean).length >= 1;
                     motorStates[comp.id] = { running: false, fault: anyPartial ? 'PHASE LOSS' : null };
@@ -2930,20 +3066,42 @@ function stepSimulation(dt) {
                 const star1 = !!(rU1 && rV1 && rW1 && areNodesConnected(rU1, rV1) && areNodesConnected(rU1, rW1) && !u1 && !v1 && !w1);
 
                 if (has3Ph1 && star2) {
+                    const lineV = graph.nodeLineVoltages[rU1] || 400;
+                    const check = validateLoadSupply(comp, def, { valid: true, voltage: lineV, mode: 'AC' });
+                    if (!check.ok && check.fault) {
+                        triggerShortCircuit(check.fault);
+                        state.needsSimRender = true;
+                        return;
+                    }
                     const seq1 = `${u1}-${v1}-${w1}`;
                     const dir = (seq1 === 'L1-L2-L3' || seq1 === 'L2-L3-L1' || seq1 === 'L3-L1-L2') ? 'CW' : 'CCW';
-                    motorStates[comp.id] = { running: true, dir, mode: 'Y (STAR)', fault: null };
+                    motorStates[comp.id] = { running: true, dir, mode: 'Y (STAR)', speedFactor: 0.65, fault: null };
                     anyMotorSpinning = true;
                 } else if (has3Ph2 && star1) {
+                    const lineV = graph.nodeLineVoltages[rU2] || 400;
+                    const check = validateLoadSupply(comp, def, { valid: true, voltage: lineV, mode: 'AC' });
+                    if (!check.ok && check.fault) {
+                        triggerShortCircuit(check.fault);
+                        state.needsSimRender = true;
+                        return;
+                    }
                     const seq2 = `${u2}-${v2}-${w2}`;
                     const dir = (seq2 === 'L1-L2-L3' || seq2 === 'L2-L3-L1' || seq2 === 'L3-L1-L2') ? 'CW' : 'CCW';
-                    motorStates[comp.id] = { running: true, dir, mode: 'Y (STAR)', fault: null };
+                    motorStates[comp.id] = { running: true, dir, mode: 'Y (STAR)', speedFactor: 0.65, fault: null };
                     anyMotorSpinning = true;
                 } else if (has3Ph1 && has3Ph2 && u2 !== u1 && v2 !== v1 && w2 !== w1) {
+                    const lineV = graph.nodeLineVoltages[rU1] || 400;
+                    const check = validateLoadSupply(comp, def, { valid: true, voltage: lineV, mode: 'AC' });
+                    if (!check.ok && check.fault) {
+                        triggerShortCircuit(check.fault);
+                        state.needsSimRender = true;
+                        return;
+                    }
                     const seq1 = `${u1}-${v1}-${w1}`;
                     const dir = (seq1 === 'L1-L2-L3' || seq1 === 'L2-L3-L1' || seq1 === 'L3-L1-L2') ? 'CW' : 'CCW';
-                    motorStates[comp.id] = { running: true, dir, mode: 'Δ (DELTA)', fault: null };
+                    motorStates[comp.id] = { running: true, dir, mode: 'Δ (DELTA)', speedFactor: 1.25, fault: null };
                     anyMotorSpinning = true;
+                    maxSpeedFactor = Math.max(maxSpeedFactor, 1.25);
                 } else {
                     const anyPartial = [u1, v1, w1, u2, v2, w2].filter(Boolean).length >= 1;
                     motorStates[comp.id] = { running: false, fault: anyPartial ? 'OPEN WINDING' : null };
@@ -2951,20 +3109,38 @@ function stepSimulation(dt) {
             } else if (def.motorType === '1p') {
                 const r1 = graph.find(tMap['U1']);
                 const r2 = graph.find(tMap['U2']);
-                if (hasValidPotentialDiff(graph.nodePotentials[r1], graph.nodePotentials[r2], graph.nodeVoltages[r1], graph.nodeVoltages[r2])) {
+                const sup = evaluatePotentialPair(
+                    graph.nodePotentials[r1], graph.nodePotentials[r2],
+                    graph.nodeVoltages[r1], graph.nodeVoltages[r2],
+                    graph.nodeLineVoltages[r1], graph.nodeLineVoltages[r2]
+                );
+                if (sup.valid) {
+                    const check = validateLoadSupply(comp, def, sup);
+                    if (!check.ok && check.fault) {
+                        triggerShortCircuit(check.fault);
+                        state.needsSimRender = true;
+                        return;
+                    }
                     motorStates[comp.id] = { running: true, dir: 'CW', mode: '1~', fault: null };
                     anyMotorSpinning = true;
                 } else {
                     motorStates[comp.id] = { running: false, fault: null };
                 }
             } else if (def.motorType === 'dc') {
-                const p1 = graph.nodePotentials[graph.find(tMap['A1'])];
-                const p2 = graph.nodePotentials[graph.find(tMap['A2'])];
-                if (p1 && p2 && p1.has('DC+') && p2.has('DC-')) {
-                    motorStates[comp.id] = { running: true, dir: 'CW', mode: 'DC+', fault: null };
-                    anyMotorSpinning = true;
-                } else if (p1 && p2 && p1.has('DC-') && p2.has('DC+')) {
-                    motorStates[comp.id] = { running: true, dir: 'CCW', mode: 'DC-', fault: null };
+                const r1 = graph.find(tMap['A1']);
+                const r2 = graph.find(tMap['A2']);
+                const p1 = graph.nodePotentials[r1];
+                const p2 = graph.nodePotentials[r2];
+                const sup = evaluatePotentialPair(p1, p2, graph.nodeVoltages[r1], graph.nodeVoltages[r2], 0, 0);
+                if (sup.valid) {
+                    const check = validateLoadSupply(comp, def, sup);
+                    if (!check.ok && check.fault) {
+                        triggerShortCircuit(check.fault);
+                        state.needsSimRender = true;
+                        return;
+                    }
+                    const isRev = p1 && p2 && p1.has('DC-') && p2.has('DC+');
+                    motorStates[comp.id] = { running: true, dir: isRev ? 'CCW' : 'CW', mode: isRev ? 'DC-' : 'DC+', fault: null };
                     anyMotorSpinning = true;
                 } else {
                     motorStates[comp.id] = { running: false, fault: null };
@@ -2974,7 +3150,6 @@ function stepSimulation(dt) {
         }
     }
 
-    // Automatic Thermal Overload Trip Monitoring
     for (const comp of state.components) {
         const def = CATALOG[comp.type];
         if (!def || !def.isOverload || comp.closed) continue;
@@ -2983,9 +3158,11 @@ function stepSimulation(dt) {
         const tripDelay = Math.max(0.5, Number(comp.tripDelay ?? def.defaultTripDelay ?? 2.5));
 
         if (mState && mState.fault) {
+            anyActiveTimer = true;
             state.simRuntime.overloadTimers[comp.id] = (state.simRuntime.overloadTimers[comp.id] || 0) + safeDt;
             if (state.simRuntime.overloadTimers[comp.id] >= tripDelay) {
                 comp.closed = true;
+                state.needsSimRender = true;
                 playClickSound();
                 showToast(`Thermal Overload ${comp.tag} tripped (${mState.fault} on ${targetMotorTag})`, true);
             }
@@ -3001,6 +3178,9 @@ function stepSimulation(dt) {
 
     if (anyMotorSpinning) {
         state.simRuntime.motorAngle = (state.simRuntime.motorAngle + safeDt * 6.5 * maxSpeedFactor) % (Math.PI * 2);
+        state.needsSimRender = true;
+    } else if (anyActiveTimer) {
+        state.needsSimRender = true;
     }
 
     state.simRuntime._findRoot = graph.find;
@@ -3062,6 +3242,7 @@ function startSimulation() {
     state.draggingComp = null;
     state.draggingWire = null;
     state.marqueeSelection = null;
+    state.needsSimRender = true;
 
     state.simRuntime = {
         coilTimers: {},
@@ -3319,6 +3500,17 @@ function drawComponent(ctx, comp, isSelected) {
 
             ctx.fillStyle = ws.activeColor;
             ctx.fillText(t.label, t.x, -3);
+        }
+
+        if (def.supplyKind) {
+            const vBadge = def.supplyKind === '3p'
+                ? `${comp.supplyLL || 400}V/${comp.supplyLN || 230}V 3~`
+                : def.supplyKind === '1p'
+                    ? `${comp.supplyLN || 230}V AC`
+                    : `${comp.supplyLN || 24}V DC`;
+            ctx.font = 'bold 8px "JetBrains Mono", monospace';
+            ctx.fillStyle = isDark ? '#fbbf24' : '#b45309';
+            ctx.fillText(vBadge, 0, -22);
         }
     } else if (def.isSwitch) {
         if (def.switchType === 'twostep_nonc') {
@@ -3778,18 +3970,17 @@ function drawComponent(ctx, comp, isSelected) {
         ctx.textBaseline = 'middle';
         const offsetX = getComponentTagAnchorX(comp, def);
         const crossRef = (!state.isSimulating && def.isCoil) ? getCoilCrossRefSummary(tagUpper) : '';
-        const hasSub = Boolean(comp.comment || crossRef);
-        const tagY = hasSub ? -6 : 0;
+        const ratingBadge = (def.hasVoltageRating && (comp.ratedV > 0 || (comp.supplyMode && comp.supplyMode !== 'ANY')))
+            ? `${comp.ratedV > 0 ? comp.ratedV + 'V ' : ''}${comp.supplyMode || ''}`.trim()
+            : '';
+        const subText = comp.comment || crossRef || ratingBadge;
+        const tagY = subText ? -6 : 0;
         ctx.fillText(tag, offsetX, tagY);
 
-        if (comp.comment) {
-            ctx.font = '9px "Inter", sans-serif';
-            ctx.fillStyle = strokeMuted;
-            ctx.fillText(comp.comment, offsetX, 5);
-        } else if (crossRef) {
+        if (subText) {
             ctx.font = '8px "JetBrains Mono", monospace';
-            ctx.fillStyle = isDark ? '#34d399' : '#047857';
-            ctx.fillText(crossRef, offsetX, 5);
+            ctx.fillStyle = comp.comment ? strokeMuted : (isDark ? '#34d399' : '#047857');
+            ctx.fillText(subText, offsetX, 5);
         }
     }
 
@@ -4036,7 +4227,6 @@ function render() {
         drawComponent(ctx, comp, state.selectedIds.has(comp.id));
     }
 
-    // Rubber-band Marquee Selection Box
     if (state.marqueeSelection && !state.isSimulating) {
         const ms = state.marqueeSelection;
         const rx = Math.min(ms.startX, ms.currX);
@@ -4061,7 +4251,10 @@ function mainLoop(now) {
         const dt = (now - (state.simRuntime.lastTick || now)) / 1000;
         state.simRuntime.lastTick = now;
         stepSimulation(dt);
-        render();
+        if (state.needsSimRender) {
+            state.needsSimRender = false;
+            render();
+        }
     }
     requestAnimationFrame(mainLoop);
 }
@@ -4094,6 +4287,9 @@ function addComponentAt(type, wx, wy) {
         delay: def.defaultDelay || 3.0,
         primaryV: def.defaultPrimaryV || 230,
         secondaryV: def.defaultSecondaryV || 24,
+        supplyLL: def.defaultSupplyLL || 400,
+        supplyLN: def.defaultSupplyLN || 230,
+        supplyMode: def.defaultSupplyMode || 'ANY',
         ratedV: def.defaultRatedV || 0,
         linkedMotor: def.defaultLinkedMotor || 'M1',
         tripDelay: def.defaultTripDelay || 2.5,
@@ -4217,6 +4413,36 @@ function refreshInspectorIfOpen() {
     populateInspector();
 }
 
+function populateSupplyPresets(kind, currentLL, currentLN) {
+    const sel = document.getElementById('prop-supply-preset');
+    const llInput = document.getElementById('prop-supply-ll');
+    const lnInput = document.getElementById('prop-supply-ln');
+    if (!sel) return;
+
+    const presets = INDUSTRY_SUPPLY_PRESETS[kind] || [];
+    sel.innerHTML = '';
+    let matchedId = 'custom';
+
+    for (const p of presets) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.label;
+        if (p.ll === currentLL && p.ln === currentLN) {
+            matchedId = p.id;
+        }
+        sel.appendChild(opt);
+    }
+    const customOpt = document.createElement('option');
+    customOpt.value = 'custom';
+    customOpt.textContent = 'Custom Voltage...';
+    sel.appendChild(customOpt);
+
+    sel.value = matchedId;
+    llInput.value = currentLL;
+    lnInput.value = currentLN;
+    llInput.disabled = (kind !== '3p');
+}
+
 function populateInspector() {
     const emptyState = document.getElementById('prop-empty-state');
     const fields = document.getElementById('prop-fields-container');
@@ -4242,7 +4468,8 @@ function populateInspector() {
     fields.classList.remove('hidden');
     footer.classList.remove('hidden');
 
-    const coilVGrp = document.getElementById('prop-coil-voltage-group');
+    const supGrp = document.getElementById('prop-supply-group');
+    const ratingGrp = document.getElementById('prop-rating-group');
     const ovlGrp = document.getElementById('prop-overload-group');
     const xfmrGrp = document.getElementById('prop-xfmr-group');
     const timerGrp = document.getElementById('prop-timer-group');
@@ -4265,7 +4492,8 @@ function populateInspector() {
         document.getElementById('prop-comment').value = state.inspectorDraft.comment;
         document.getElementById('prop-wire-potential').value = state.inspectorDraft.potential;
         wireGrp.classList.remove('hidden');
-        coilVGrp.classList.add('hidden');
+        supGrp.classList.add('hidden');
+        ratingGrp.classList.add('hidden');
         ovlGrp.classList.add('hidden');
         xfmrGrp.classList.add('hidden');
         timerGrp.classList.add('hidden');
@@ -4283,6 +4511,9 @@ function populateInspector() {
             id: comp.id,
             tag: comp.tag || '',
             comment: comp.comment || '',
+            supplyLL: comp.supplyLL ?? def.defaultSupplyLL ?? 400,
+            supplyLN: comp.supplyLN ?? def.defaultSupplyLN ?? 230,
+            supplyMode: comp.supplyMode ?? def.defaultSupplyMode ?? 'ANY',
             ratedV: comp.ratedV ?? def.defaultRatedV ?? 0,
             linkedMotor: comp.linkedMotor ?? def.defaultLinkedMotor ?? 'M1',
             tripDelay: comp.tripDelay ?? def.defaultTripDelay ?? 2.5,
@@ -4302,11 +4533,19 @@ function populateInspector() {
         rotGrp.classList.remove('hidden');
         highlightActiveRotationBtn(state.inspectorDraft.rotation);
 
-        if (def && def.isCoil) {
-            coilVGrp.classList.remove('hidden');
+        if (def && def.isSource && def.supplyKind) {
+            supGrp.classList.remove('hidden');
+            populateSupplyPresets(def.supplyKind, state.inspectorDraft.supplyLL, state.inspectorDraft.supplyLN);
+        } else {
+            supGrp.classList.add('hidden');
+        }
+
+        if (def && def.hasVoltageRating) {
+            ratingGrp.classList.remove('hidden');
+            document.getElementById('prop-supply-mode').value = state.inspectorDraft.supplyMode || 'ANY';
             document.getElementById('prop-rated-v').value = String(state.inspectorDraft.ratedV || 0);
         } else {
-            coilVGrp.classList.add('hidden');
+            ratingGrp.classList.add('hidden');
         }
 
         if (def && def.isOverload) {
@@ -4401,7 +4640,20 @@ function applyInspectorChanges() {
         comp.comment = document.getElementById('prop-comment').value.trim();
         comp.rotation = state.inspectorDraft.rotation;
 
-        if (def && def.isCoil) {
+        if (def && def.isSource && def.supplyKind) {
+            const rawLL = parseFloat(document.getElementById('prop-supply-ll').value);
+            const rawLN = parseFloat(document.getElementById('prop-supply-ln').value);
+            if (def.supplyKind === '3p') {
+                comp.supplyLL = Math.max(12, isNaN(rawLL) ? 400 : rawLL);
+                comp.supplyLN = Math.max(6, isNaN(rawLN) ? Math.round(comp.supplyLL / 1.732) : rawLN);
+            } else {
+                const v = Math.max(5, isNaN(rawLN) ? 230 : rawLN);
+                comp.supplyLL = v;
+                comp.supplyLN = v;
+            }
+        }
+        if (def && def.hasVoltageRating) {
+            comp.supplyMode = document.getElementById('prop-supply-mode').value || 'ANY';
             comp.ratedV = parseInt(document.getElementById('prop-rated-v').value, 10) || 0;
         }
         if (def && def.isOverload) {
@@ -4435,6 +4687,7 @@ function applyInspectorChanges() {
     setInspectorDirty(false);
     pushHistory();
     if (state.isSimulating) {
+        state.needsSimRender = true;
         stepSimulation(0.016);
     }
     render();
@@ -4612,6 +4865,7 @@ function setupCanvasInteractions() {
                         comp.closed = !comp.closed;
                     }
                     state.simRuntime.lastTick = performance.now();
+                    state.needsSimRender = true;
                     stepSimulation(0.016);
                     render();
                     return;
@@ -4620,6 +4874,7 @@ function setupCanvasInteractions() {
                     playClickSound();
                     comp.closed = !comp.closed;
                     state.simRuntime.lastTick = performance.now();
+                    state.needsSimRender = true;
                     stepSimulation(0.016);
                     render();
                     return;
@@ -4816,7 +5071,6 @@ function setupCanvasInteractions() {
             return;
         }
 
-        // Empty canvas drag: Marquee Box Multi-Select on desktop/Select tool, or Pan on touch
         if (state.tool === 'select' && !isTouchDevice()) {
             if (!e.shiftKey) state.selectedIds.clear();
             state.marqueeSelection = {
@@ -5057,7 +5311,10 @@ function setupCanvasInteractions() {
                 }
             }
             activeMomentaryComp = null;
-            if (state.isSimulating) stepSimulation(0.016);
+            if (state.isSimulating) {
+                state.needsSimRender = true;
+                stepSimulation(0.016);
+            }
             render();
         }
 
@@ -5467,6 +5724,36 @@ window.addEventListener('load', () => {
         e.target.value = '';
     });
 
+    document.getElementById('prop-supply-preset').addEventListener('change', (e) => {
+        if (!state.inspectorDraft || state.inspectorDraft.kind !== 'comp') return;
+        const comp = state.components.find(c => c.id === state.inspectorDraft.id);
+        const def = comp ? CATALOG[comp.type] : null;
+        if (!def || !def.supplyKind) return;
+        const presets = INDUSTRY_SUPPLY_PRESETS[def.supplyKind] || [];
+        const chosen = presets.find(p => p.id === e.target.value);
+        if (chosen) {
+            document.getElementById('prop-supply-ll').value = chosen.ll;
+            document.getElementById('prop-supply-ln').value = chosen.ln;
+        }
+        setInspectorDirty(true);
+    });
+
+    document.getElementById('prop-supply-ll').addEventListener('input', () => {
+        if (!state.inspectorDraft) return;
+        const ll = parseFloat(document.getElementById('prop-supply-ll').value);
+        if (!isNaN(ll) && ll > 0) {
+            document.getElementById('prop-supply-ln').value = Math.round(ll / 1.732);
+        }
+        document.getElementById('prop-supply-preset').value = 'custom';
+        setInspectorDirty(true);
+    });
+
+    document.getElementById('prop-supply-ln').addEventListener('input', () => {
+        if (!state.inspectorDraft) return;
+        document.getElementById('prop-supply-preset').value = 'custom';
+        setInspectorDirty(true);
+    });
+
     ['prop-tag', 'prop-comment', 'prop-pri-v', 'prop-sec-v', 'prop-delay', 'prop-linked-motor', 'prop-trip-delay'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -5482,9 +5769,13 @@ window.addEventListener('load', () => {
         });
     });
 
-    document.getElementById('prop-rated-v').addEventListener('change', () => {
-        if (!state.inspectorDraft) return;
-        setInspectorDirty(true);
+    ['prop-rated-v', 'prop-supply-mode'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', () => {
+            if (!state.inspectorDraft) return;
+            setInspectorDirty(true);
+        });
     });
 
     document.getElementById('prop-wire-potential').addEventListener('change', (e) => {

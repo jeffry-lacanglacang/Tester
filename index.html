@@ -1434,7 +1434,6 @@ function buildStarterTemplate(key) {
                 makeComp('coil', 'KM3', 780, 540, { comment: 'DELTA' })
             ],
             wires: [
-                // Supply X1 -> Q1 -> KM1 -> M1 (U1, V1, W1)
                 makeWire('L1', [[140, 80], [140, 120]]),
                 makeWire('L2', [[160, 80], [160, 120]]),
                 makeWire('L3', [[180, 80], [180, 120]]),
@@ -1445,26 +1444,21 @@ function buildStarterTemplate(key) {
                 makeWire('L2', [[160, 320], [160, 380]]),
                 makeWire('L3', [[180, 320], [180, 380]]),
 
-                // Delta Contactor KM3 top supply from Q1 output
                 makeWire('L1', [[140, 210], [280, 210], [280, 300]]),
                 makeWire('L2', [[160, 220], [300, 220], [300, 300]]),
                 makeWire('L3', [[180, 230], [320, 230], [320, 300]]),
 
-                // M1 Bottom (W2=140, U2=160, V2=180 at y=460) <-> KM3 bottom (280,300,320 at y=380)
                 makeWire('L1', [[140, 460], [140, 480], [280, 480], [280, 380]]),
                 makeWire('L2', [[160, 460], [160, 490], [300, 490], [300, 380]]),
                 makeWire('L3', [[180, 460], [180, 500], [320, 500], [320, 380]]),
 
-                // Star Contactor KM2 top star-point shorting bridge (380, 400, 420 at y=300)
                 makeWire('C1', [[380, 300], [400, 300]]),
                 makeWire('C1', [[400, 300], [420, 300]]),
 
-                // Star Contactor KM2 bottom (380, 400, 420 at y=380) tapped onto W2, U2, V2 bus
                 makeWire('L1', [[380, 380], [380, 480], [280, 480]]),
                 makeWire('L2', [[400, 380], [400, 490], [300, 490]]),
                 makeWire('L3', [[420, 380], [420, 500], [320, 500]]),
 
-                // Control Circuit
                 makeWire('L1', [[140, 100], [520, 100], [520, 80]]),
                 makeWire('C1', [[520, 160], [520, 180]]),
                 makeWire('C1', [[520, 260], [520, 280]]),
@@ -1486,7 +1480,6 @@ function buildStarterTemplate(key) {
         };
     }
 
-    // 2-Speed Separate Winding Motor Control (non-overlapping bus routing)
     return {
         name: '2-Speed Motor Control (LOW / HIGH)',
         components: [
@@ -1519,17 +1512,14 @@ function buildStarterTemplate(key) {
             makeWire('L1', [[140, 210], [260, 210], [260, 240]]),
             makeWire('L2', [[160, 220], [280, 220], [280, 240]]),
             makeWire('L3', [[180, 230], [300, 230], [300, 240]]),
-            // Low speed winding 1U, 1V, 1W (top of M1 at y=380)
             makeWire('L1', [[140, 320], [140, 380]]),
             makeWire('L2', [[160, 320], [160, 380]]),
             makeWire('L3', [[180, 320], [180, 380]]),
-            // High speed winding 2U, 2V, 2W (bottom of M1 at y=460, routed cleanly below M1)
             makeWire('L1', [[260, 320], [260, 490], [140, 490], [140, 460]]),
             makeWire('L2', [[280, 320], [280, 500], [160, 500], [160, 460]]),
             makeWire('L3', [[300, 320], [300, 510], [180, 510], [180, 460]]),
             makeWire('PE', [[220, 80], [220, 420], [200, 420]]),
 
-            // Control
             makeWire('L1', [[140, 100], [440, 100], [440, 80]]),
             makeWire('C1', [[440, 160], [440, 180]]),
             makeWire('C1', [[440, 260], [440, 280]]),
@@ -2548,7 +2538,6 @@ function buildElectricalGraph() {
         }
     }
 
-    // Multi-pass Step-Down Transformer propagation (supports chained transformers & PE-bonded X2)
     for (let tPass = 0; tPass < 3; tPass++) {
         for (const comp of state.components) {
             const def = CATALOG[comp.type];
@@ -2571,7 +2560,6 @@ function buildElectricalGraph() {
         }
     }
 
-    // Short-circuit checks
     for (const [root, pots] of Object.entries(nodePotentials)) {
         const liveAC = ['L1', 'L2', 'L3'].filter(p => pots.has(p));
         if (liveAC.length >= 2) {
@@ -2588,7 +2576,6 @@ function buildElectricalGraph() {
         }
     }
 
-    // Diode & Bridge Rectifier DC+ and DC- propagation
     for (const comp of state.components) {
         const def = CATALOG[comp.type];
         const tMap = compTermKeys.get(comp.id);
@@ -2600,12 +2587,10 @@ function buildElectricalGraph() {
             const aPots = nodePotentials[rA];
             const kPots = nodePotentials[rK];
 
-            // Forward bias: AC live or DC+ at Anode -> feeds DC+ at Cathode
             if (aPots && (aPots.has('L1') || aPots.has('L2') || aPots.has('L3') || aPots.has('SEC_L') || aPots.has('DC+'))) {
                 const v = nodeVoltages[rA] || 24;
                 propagateDirect(tMap['K'], 'DC+', v, v);
             }
-            // Return path: AC neutral/return or DC- at Cathode -> feeds DC- at Anode
             if (kPots && (kPots.has('N') || kPots.has('SEC_N') || kPots.has('DC-'))) {
                 propagateDirect(tMap['A'], 'DC-', 0, 0);
             }
@@ -2662,7 +2647,6 @@ function evaluatePotentialPair(potsA, potsB, vA = 0, vB = 0, llA = 0, llB = 0) {
     const hotA = ['L1', 'L2', 'L3'].filter(p => potsA.has(p));
     const hotB = ['L1', 'L2', 'L3'].filter(p => potsB.has(p));
 
-    // Phase-to-Neutral or Phase-to-PE (AC)
     if (hotA.length === 1 && (potsB.has('N') || potsB.has('PE')) && hotB.length === 0) {
         return { valid: true, voltage: vA || 230, mode: 'AC' };
     }
@@ -2670,13 +2654,11 @@ function evaluatePotentialPair(potsA, potsB, vA = 0, vB = 0, llA = 0, llB = 0) {
         return { valid: true, voltage: vB || 230, mode: 'AC' };
     }
 
-    // Phase-to-Phase (AC Line-to-Line)
     if (hotA.length === 1 && hotB.length === 1 && hotA[0] !== hotB[0]) {
         const lineV = Math.max(llA, llB) || Math.round((vA || 230) * 1.732);
         return { valid: true, voltage: lineV, mode: 'AC' };
     }
 
-    // Transformer Secondary (AC)
     if (potsA.has('SEC_L') && (potsB.has('SEC_N') || potsB.has('PE'))) {
         return { valid: true, voltage: vA || 24, mode: 'AC' };
     }
@@ -2684,7 +2666,6 @@ function evaluatePotentialPair(potsA, potsB, vA = 0, vB = 0, llA = 0, llB = 0) {
         return { valid: true, voltage: vB || 24, mode: 'AC' };
     }
 
-    // DC Supply / Rectified DC
     const dcPlusA = potsA.has('DC+') && !potsA.has('DC-');
     const dcMinusB = potsB.has('DC-') && !potsB.has('DC+');
     const dcPlusB = potsB.has('DC+') && !potsB.has('DC-');
@@ -2693,7 +2674,6 @@ function evaluatePotentialPair(potsA, potsB, vA = 0, vB = 0, llA = 0, llB = 0) {
         return { valid: true, voltage: Math.max(vA, vB) || 24, mode: 'DC' };
     }
 
-    // Half-wave Diode DC+ against N / SEC_N
     if (dcPlusA && (potsB.has('N') || potsB.has('SEC_N'))) {
         return { valid: true, voltage: vA || 24, mode: 'DC' };
     }
@@ -4318,6 +4298,7 @@ function closeInspectorPanel() {
     if (panel && !panel.classList.contains('hidden')) {
         panel.classList.add('hidden');
         panel.classList.remove('flex');
+        updateFloatingActions();
         resizeCanvas();
     }
 }
@@ -4364,7 +4345,9 @@ function deleteSelected() {
 function updateFloatingActions() {
     const bar = document.getElementById('floating-quick-actions');
     if (!bar) return;
-    if (!state.isSimulating && state.selectedIds.size > 0) {
+    const panel = document.getElementById('properties-panel');
+    const isInspectorOpen = panel && !panel.classList.contains('hidden');
+    if (!state.isSimulating && !isInspectorOpen && state.selectedIds.size > 0) {
         bar.classList.remove('hidden');
     } else {
         bar.classList.add('hidden');
@@ -4609,7 +4592,8 @@ function populateInspector() {
                 inp.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') {
                         e.preventDefault();
-                        applyInspectorChanges();
+                        e.stopPropagation();
+                        inp.blur();
                     }
                 });
                 row.appendChild(lbl);
@@ -5586,6 +5570,7 @@ function toggleInspectorPanel() {
         panel.classList.add('hidden');
         panel.classList.remove('flex');
     }
+    updateFloatingActions();
     resizeCanvas();
 }
 
@@ -5641,12 +5626,7 @@ window.addEventListener('load', () => {
         toggleInspectorPanel();
     });
 
-    document.getElementById('btn-close-props').addEventListener('click', () => {
-        const panel = document.getElementById('properties-panel');
-        panel.classList.add('hidden');
-        panel.classList.remove('flex');
-        resizeCanvas();
-    });
+    document.getElementById('btn-close-props').addEventListener('click', closeInspectorPanel);
 
     document.addEventListener('pointerdown', (e) => {
         const sidebar = document.getElementById('left-sidebar');
@@ -5890,12 +5870,12 @@ window.addEventListener('load', () => {
         el.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                applyInspectorChanges();
+                e.stopPropagation();
+                el.blur();
             }
         });
     });
 
-    // Make Properties Inspector draggable by its header
     (function setupDraggableInspector() {
         const panel = document.getElementById('properties-panel');
         const handle = document.getElementById('properties-drag-handle');
@@ -6029,7 +6009,6 @@ window.addEventListener('load', () => {
         target.scrollIntoView({ block: 'nearest' });
     }
 
-    // Highlight initial launch button while launch screen is visible
     const launchBtnInit = document.getElementById('btn-launch-app');
     if (launchBtnInit) launchBtnInit.classList.add('menu-item-active');
 
@@ -6155,7 +6134,6 @@ window.addEventListener('load', () => {
                 const items = getPaletteItems();
                 if (items.length > 0) {
                     if (isSearchFocused && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-                        // Allow cursor movement inside search input
                     } else {
                         e.preventDefault();
                         e.stopPropagation();
@@ -6194,7 +6172,7 @@ window.addEventListener('load', () => {
         const inspPanel = document.getElementById('properties-panel');
         if (inspPanel && !inspPanel.classList.contains('hidden')) {
             const activeEl = document.activeElement;
-            const inTextOrSelect = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName) && inspPanel.contains(activeEl);
+            const inTextOrSelect = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName) && activeEl.type !== 'checkbox' && inspPanel.contains(activeEl);
 
             if (e.key === 'Escape') {
                 e.preventDefault();
@@ -6220,21 +6198,53 @@ window.addEventListener('load', () => {
             if (e.key === 'Enter') {
                 const items = getInspectorItems();
                 const highlighted = items[inspectorHighlightIndex];
-                if (highlighted && highlighted.classList.contains('menu-item-active') && !inTextOrSelect) {
+
+                if (inTextOrSelect) {
                     e.preventDefault();
                     e.stopPropagation();
-                    highlighted.click();
-                    clearMenuActive(inspPanel);
-                    inspectorHighlightIndex = -1;
-                    closeInspectorPanel();
+                    activeEl.blur();
+                    const curIdx = items.indexOf(activeEl);
+                    if (curIdx >= 0) updateInspectorHighlight(curIdx);
                     return;
                 }
-                const isActionBtn = activeEl && activeEl.tagName === 'BUTTON' && activeEl.id !== 'prop-btn-apply';
-                if (!isActionBtn && state.inspectorDraft) {
+
+                if (highlighted && highlighted.classList.contains('menu-item-active')) {
                     e.preventDefault();
+                    e.stopPropagation();
+                    if (highlighted.id === 'prop-btn-apply') {
+                        clearMenuActive(inspPanel);
+                        inspectorHighlightIndex = -1;
+                        applyInspectorChanges();
+                    } else if (highlighted.tagName === 'INPUT' && highlighted.type !== 'checkbox') {
+                        highlighted.focus();
+                        highlighted.select();
+                    } else if (highlighted.tagName === 'SELECT') {
+                        highlighted.focus();
+                        if (typeof highlighted.showPicker === 'function') {
+                            try { highlighted.showPicker(); } catch (err) {}
+                        }
+                    } else {
+                        highlighted.click();
+                        if (highlighted.id === 'btn-close-props' || highlighted.id === 'prop-btn-del') {
+                            clearMenuActive(inspPanel);
+                            inspectorHighlightIndex = -1;
+                        }
+                    }
+                    return;
+                }
+
+                if (activeEl && activeEl.id === 'prop-btn-apply') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    clearMenuActive(inspPanel);
+                    inspectorHighlightIndex = -1;
                     applyInspectorChanges();
                     return;
                 }
+
+                e.preventDefault();
+                e.stopPropagation();
+                return;
             }
         }
 

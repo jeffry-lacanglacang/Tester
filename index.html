@@ -117,10 +117,18 @@
         ::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.75); }
 
         @keyframes shortCircuitPulse {
-            0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
-            50% { opacity: 0.88; transform: translateX(-50%) scale(1.02); }
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.88; }
         }
         .short-circuit-banner { animation: shortCircuitPulse 0.8s infinite; }
+
+        .draggable-handle {
+            cursor: grab;
+            touch-action: none;
+        }
+        .draggable-handle:active {
+            cursor: grabbing;
+        }
 
         .dark #properties-panel {
             background-color: #0f172a;
@@ -251,7 +259,10 @@
                     <span class="hidden sm:inline">File</span>
                 </button>
                 <div id="menu-file" class="hidden fixed sm:absolute right-3 sm:right-0 top-[60px] sm:top-auto sm:mt-1.5 w-64 max-h-[82dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 z-50 space-y-1">
-                    <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Starter Circuit Templates</div>
+                    <div id="menu-file-drag-handle" class="draggable-handle flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500" title="Drag menu">
+                        <span>Starter Circuit Templates</span>
+                        <span class="tracking-widest opacity-70">⋮⋮</span>
+                    </div>
                     <button type="button" data-template="dol" class="tpl-btn touch-target w-full flex items-center justify-between text-left px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50/70 dark:bg-blue-950/50 text-blue-900 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/60">
                         <span>1. Direct-On-Line (DOL)</span>
                         <span class="font-mono text-[10px] opacity-75">3~</span>
@@ -323,23 +334,30 @@
                 </button>
 
                 <div id="menu-help" role="menu" aria-label="Keyboard Shortcuts" class="hidden absolute right-0 mt-1.5 w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-3 z-50">
-                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200 dark:border-slate-800">
+                    <div id="menu-help-drag-handle" class="draggable-handle flex items-center justify-between pb-2 mb-2 border-b border-slate-200 dark:border-slate-800" title="Drag menu">
                         <div class="flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <circle cx="12" cy="12" r="9" stroke-width="2"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 9.25a2.25 2.25 0 014.37.75c0 1.5-2.12 2.12-2.12 3.25"/>
                                 <circle cx="12" cy="16.5" r="0.75" fill="currentColor" stroke="none"/>
                             </svg>
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Keyboard Shortcuts</span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Keyboard &amp; Mouse Shortcuts</span>
                         </div>
-                        <kbd class="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600">?</kbd>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] text-slate-400 tracking-widest">⋮⋮</span>
+                            <kbd class="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600">?</kbd>
+                        </div>
                     </div>
 
                     <div class="max-h-[65vh] overflow-y-auto space-y-1.5 pr-0.5 text-xs">
                         <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 pt-0.5">Tools &amp; Selection</div>
                         <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">
-                            <span class="text-slate-700 dark:text-slate-200 font-medium">Select &amp; Marquee Box</span>
-                            <kbd class="px-2 py-0.5 font-mono text-[11px] font-bold rounded bg-white dark:bg-slate-900 text-slate-900 dark:text-blue-300 border border-slate-300 dark:border-slate-600">V / Drag</kbd>
+                            <span class="text-slate-700 dark:text-slate-200 font-medium">Pan / Move Canvas</span>
+                            <kbd class="px-2 py-0.5 font-mono text-[11px] font-bold rounded bg-white dark:bg-slate-900 text-slate-900 dark:text-blue-300 border border-slate-300 dark:border-slate-600">Left Click Drag</kbd>
+                        </div>
+                        <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+                            <span class="text-slate-700 dark:text-slate-200 font-medium">Multi-Select Box</span>
+                            <kbd class="px-2 py-0.5 font-mono text-[11px] font-bold rounded bg-white dark:bg-slate-900 text-slate-900 dark:text-blue-300 border border-slate-300 dark:border-slate-600">Wheel Press Drag</kbd>
                         </div>
                         <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">
                             <span class="text-slate-700 dark:text-slate-200 font-medium">Add / Remove Selection</span>
@@ -348,10 +366,6 @@
                         <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">
                             <span class="text-slate-700 dark:text-slate-200 font-medium">Draw Wire Tool</span>
                             <kbd class="px-2 py-0.5 font-mono text-[11px] font-bold rounded bg-white dark:bg-slate-900 text-slate-900 dark:text-blue-300 border border-slate-300 dark:border-slate-600">W</kbd>
-                        </div>
-                        <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">
-                            <span class="text-slate-700 dark:text-slate-200 font-medium">Pan Canvas</span>
-                            <kbd class="px-2 py-0.5 font-mono text-[11px] font-bold rounded bg-white dark:bg-slate-900 text-slate-900 dark:text-blue-300 border border-slate-300 dark:border-slate-600">Space + Drag</kbd>
                         </div>
                         <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">
                             <span class="text-slate-700 dark:text-slate-200 font-medium">Zoom In / Out</span>
@@ -391,10 +405,18 @@
     </header>
 
     <!-- MAIN WORKSPACE AREA -->
-    <div class="flex-1 flex relative overflow-hidden">
+    <div class="flex-1 flex relative overflow-hidden" id="workspace-container">
 
-        <!-- LEFT SIDEBAR: RESOURCES PALETTE -->
-        <aside id="left-sidebar" class="hidden w-[82vw] max-w-[300px] sm:w-72 bg-white dark:bg-cad-panelDark border-r border-slate-200 dark:border-cad-borderDark flex-col z-20 transition-all duration-200 shrink-0 absolute md:static h-full shadow-2xl md:shadow-none">
+        <!-- LEFT SIDEBAR: RESOURCES PALETTE (DRAGGABLE OVERLAY) -->
+        <aside id="left-sidebar" class="hidden fixed left-3 top-[68px] w-[82vw] max-w-[300px] sm:w-72 max-h-[calc(100dvh-110px)] bg-white dark:bg-cad-panelDark border border-slate-300 dark:border-slate-600 rounded-2xl flex-col z-30 shrink-0 shadow-2xl overflow-hidden">
+            <div id="left-sidebar-drag-handle" class="draggable-handle px-3 py-2 bg-slate-100 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2" title="Drag Resources Palette">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-blue-300">
+                    <span class="text-slate-400">⋮⋮</span>
+                    <span>IEC Symbol Palette</span>
+                </div>
+                <button id="btn-close-sidebar" type="button" title="Close Palette" class="w-7 h-7 flex items-center justify-center rounded-lg bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-white text-xs font-bold">✕</button>
+            </div>
+
             <div class="p-2.5 border-b border-slate-200 dark:border-cad-borderDark">
                 <div class="relative">
                     <svg class="w-4 h-4 absolute left-3 top-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -406,8 +428,8 @@
 
             <div class="p-2.5 border-t border-slate-200 dark:border-cad-borderDark bg-slate-50 dark:bg-slate-900/70 text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
                 <div class="flex justify-between"><span>Tap symbol</span><span class="font-mono font-semibold">Place on Grid</span></div>
-                <div class="flex justify-between"><span>Drag empty</span><span class="font-mono font-semibold">Box Multi-Select</span></div>
-                <div class="flex justify-between"><span>Hover in Sim</span><span class="font-mono font-semibold">Live Voltage Probe</span></div>
+                <div class="flex justify-between"><span>Left-drag empty</span><span class="font-mono font-semibold">Pan Canvas</span></div>
+                <div class="flex justify-between"><span>Wheel-press drag</span><span class="font-mono font-semibold">Box Multi-Select</span></div>
             </div>
         </aside>
 
@@ -415,10 +437,11 @@
         <main class="flex-1 relative overflow-hidden bg-cad-bgLight dark:bg-cad-bgDark" id="canvas-wrapper">
             <canvas id="cad-canvas" class="block w-full h-full touch-none"></canvas>
 
-            <!-- LIVE MULTIMETER / VOLTAGE PROBE TOOLTIP -->
-            <div id="live-probe-hud" class="hidden absolute bottom-14 right-3 z-30 bg-slate-950/95 backdrop-blur-md text-white px-3.5 py-2.5 rounded-2xl shadow-2xl border border-emerald-500/50 pointer-events-none max-w-[260px] text-xs font-mono space-y-1">
-                <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-1">
+            <!-- LIVE MULTIMETER / VOLTAGE PROBE TOOLTIP (DRAGGABLE) -->
+            <div id="live-probe-hud" class="hidden fixed bottom-14 right-3 z-30 bg-slate-950/95 backdrop-blur-md text-white px-3.5 py-2.5 rounded-2xl shadow-2xl border border-emerald-500/50 max-w-[260px] text-xs font-mono space-y-1">
+                <div id="live-probe-drag-handle" class="draggable-handle flex items-center justify-between gap-3 border-b border-slate-800 pb-1" title="Drag Live Probe">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                        <span class="text-slate-500">⋮⋮</span>
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         Live Probe
                     </span>
@@ -442,7 +465,8 @@
                 <span id="toast-banner-text" class="truncate">Changes applied</span>
             </div>
 
-            <div id="alert-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-red-600 text-white px-4 py-2 rounded-2xl shadow-xl border border-red-400 flex items-center gap-2.5 short-circuit-banner max-w-[92vw]">
+            <div id="alert-banner" class="hidden fixed top-[68px] left-1/2 -translate-x-1/2 z-30 bg-red-600 text-white px-4 py-2 rounded-2xl shadow-xl border border-red-400 flex items-center gap-2.5 short-circuit-banner max-w-[92vw]">
+                <span id="alert-banner-drag-handle" class="draggable-handle text-red-200 font-bold pr-1" title="Drag Alert">⋮⋮</span>
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 <div class="text-xs sm:text-sm font-semibold" id="alert-banner-text">FAULT DETECTED! Simulation halted.</div>
                 <button id="btn-close-alert" type="button" class="touch-target ml-1 flex items-center justify-center hover:bg-red-700 rounded-xl">✕</button>
@@ -453,7 +477,9 @@
                 <span class="truncate">SIMULATION LIVE — Operate switches or hover wires to probe</span>
             </div>
 
-            <div id="floating-quick-actions" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 z-20 bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 rounded-2xl shadow-2xl px-2.5 py-1.5 flex items-center gap-1.5">
+            <!-- FLOATING QUICK ACTIONS (DRAGGABLE) -->
+            <div id="floating-quick-actions" class="hidden fixed bottom-14 left-1/2 -translate-x-1/2 z-30 bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 rounded-2xl shadow-2xl px-2.5 py-1.5 flex items-center gap-1.5">
+                <span id="floating-actions-drag-handle" class="draggable-handle px-1.5 py-1 text-slate-400 dark:text-slate-500 font-bold text-xs" title="Drag Quick Actions">⋮⋮</span>
                 <button id="mob-rotate" type="button" class="touch-target px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 text-xs font-bold tracking-wide flex items-center gap-1.5 shadow-xs transition active:scale-95" title="Rotate 90° (R)">
                     <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     <span>Rotate</span>
@@ -468,7 +494,9 @@
                 </button>
             </div>
 
-            <div class="absolute bottom-3 left-3 z-20 flex items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-slate-200 dark:border-slate-700 rounded-xl shadow-md overflow-hidden">
+            <!-- ZOOM CONTROLS (DRAGGABLE) -->
+            <div id="zoom-controls-hud" class="fixed bottom-10 left-3 z-20 flex items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-slate-200 dark:border-slate-700 rounded-xl shadow-md overflow-hidden">
+                <span id="zoom-controls-drag-handle" class="draggable-handle px-1.5 py-2 text-slate-400 dark:text-slate-500 text-xs font-bold" title="Drag Zoom Bar">⋮⋮</span>
                 <button id="btn-zoom-out" type="button" class="touch-target flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold text-base">−</button>
                 <span id="zoom-level-label" class="px-2 text-xs font-mono font-semibold text-slate-800 dark:text-slate-100 min-w-[48px] text-center">100%</span>
                 <button id="btn-zoom-in" type="button" class="touch-target flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold text-base">+</button>
@@ -489,13 +517,12 @@
             </div>
         </main>
 
-        <!-- RIGHT / BOTTOM-SHEET PROPERTIES INSPECTOR -->
-        <aside id="properties-panel" class="hidden fixed inset-x-0 bottom-0 max-h-[78dvh] md:max-h-none md:inset-auto md:static md:w-80 bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-t md:border-t-0 md:border-l border-slate-300 dark:border-slate-600 rounded-t-2xl md:rounded-none flex-col z-30 shrink-0 shadow-2xl md:shadow-none">
-            <div class="md:hidden w-12 h-1.5 rounded-full bg-slate-400/60 mx-auto mt-2"></div>
-
-            <div class="p-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between gap-2">
+        <!-- DRAGGABLE FLOATING PROPERTIES INSPECTOR -->
+        <aside id="properties-panel" class="hidden fixed right-3 top-[68px] w-[92vw] max-w-[340px] md:w-80 max-h-[calc(100dvh-110px)] bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-2xl flex-col z-30 shrink-0 shadow-2xl overflow-hidden">
+            <div id="properties-drag-handle" class="draggable-handle p-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/90 flex items-center justify-between gap-2" title="Drag Properties Inspector">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
+                        <span class="text-slate-400 font-bold text-xs">⋮⋮</span>
                         <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-blue-300">Properties Inspector</h3>
                         <span id="prop-dirty-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950">UNAPPLIED</span>
                     </div>
@@ -660,7 +687,7 @@
                 </div>
             </div>
 
-            <div id="prop-footer-actions" class="hidden p-3.5 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/90 space-y-2 pb-[max(14px,env(safe-area-inset-bottom,14px))]">
+            <div id="prop-footer-actions" class="hidden p-3.5 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/90 space-y-2 pb-3.5">
                 <div class="flex gap-2">
                     <button type="button" id="prop-btn-apply" class="touch-target flex-[2] py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
@@ -668,9 +695,17 @@
                     </button>
                     <button type="button" id="prop-btn-reset" class="touch-target flex-1 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-500 text-xs font-bold transition active:scale-95">Reset</button>
                 </div>
-                <div class="flex gap-2">
+                <div id="prop-dup-del-row" class="flex gap-2">
                     <button type="button" id="prop-btn-dup" class="touch-target flex-1 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-500 text-xs font-bold transition">Duplicate</button>
                     <button type="button" id="prop-btn-del" class="touch-target flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-sm transition">Delete</button>
+                </div>
+                <!-- DELETE CONFIRMATION TAB -->
+                <div id="prop-del-confirm-tab" class="hidden p-2.5 rounded-xl bg-red-50 dark:bg-red-950/80 border border-red-300 dark:border-red-700 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-red-800 dark:text-red-200">Delete selected item?</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="prop-btn-del-yes" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-xs transition active:scale-95">Yes</button>
+                        <button type="button" id="prop-btn-del-no" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 text-xs font-bold transition">Cancel</button>
+                    </div>
                 </div>
             </div>
         </aside>
@@ -1214,6 +1249,64 @@ function getHitTolerance(desktopPx, mobilePx) {
     return Math.max(base, base / Math.max(0.5, state.view.zoom));
 }
 
+// =========================================================================
+// DRAGGABLE POP-UP MENUS & FLOATING OVERLAYS
+// =========================================================================
+function makeElementDraggable(panelEl, handleEl) {
+    if (!panelEl || !handleEl) return;
+    let dragCtx = null;
+
+    handleEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('button, input, select, textarea, a')) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const rect = panelEl.getBoundingClientRect();
+        panelEl.style.position = 'fixed';
+        panelEl.style.left = `${rect.left}px`;
+        panelEl.style.top = `${rect.top}px`;
+        panelEl.style.right = 'auto';
+        panelEl.style.bottom = 'auto';
+        panelEl.style.transform = 'none';
+        panelEl.style.margin = '0';
+
+        dragCtx = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            origLeft: rect.left,
+            origTop: rect.top
+        };
+
+        try { handleEl.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    handleEl.addEventListener('pointermove', (e) => {
+        if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+        e.preventDefault();
+        const dx = e.clientX - dragCtx.startX;
+        const dy = e.clientY - dragCtx.startY;
+        const rect = panelEl.getBoundingClientRect();
+        const maxLeft = Math.max(8, window.innerWidth - Math.min(rect.width, 120));
+        const maxTop = Math.max(8, window.innerHeight - 44);
+        const nextLeft = Math.min(maxLeft, Math.max(8 - Math.max(0, rect.width - 120), dragCtx.origLeft + dx));
+        const nextTop = Math.min(maxTop, Math.max(8, dragCtx.origTop + dy));
+        panelEl.style.left = `${nextLeft}px`;
+        panelEl.style.top = `${nextTop}px`;
+    });
+
+    const endDrag = (e) => {
+        if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+        try { handleEl.releasePointerCapture(e.pointerId); } catch (err) {}
+        dragCtx = null;
+    };
+
+    handleEl.addEventListener('pointerup', endDrag);
+    handleEl.addEventListener('pointercancel', endDrag);
+}
+
 function deepCloneScene() {
     return {
         components: JSON.parse(JSON.stringify(state.components)),
@@ -1483,7 +1576,6 @@ function buildStarterTemplate(key) {
                 makeComp('coil', 'KM3', 780, 540, { comment: 'DELTA' })
             ],
             wires: [
-                // Supply X1 -> Q1 -> KM1 -> M1 (U1, V1, W1)
                 makeWire('L1', [[140, 80], [140, 120]]),
                 makeWire('L2', [[160, 80], [160, 120]]),
                 makeWire('L3', [[180, 80], [180, 120]]),
@@ -1494,26 +1586,21 @@ function buildStarterTemplate(key) {
                 makeWire('L2', [[160, 320], [160, 380]]),
                 makeWire('L3', [[180, 320], [180, 380]]),
 
-                // Delta Contactor KM3 top supply from Q1 output
                 makeWire('L1', [[140, 210], [280, 210], [280, 300]]),
                 makeWire('L2', [[160, 220], [300, 220], [300, 300]]),
                 makeWire('L3', [[180, 230], [320, 230], [320, 300]]),
 
-                // M1 Bottom (W2=140, U2=160, V2=180 at y=460) <-> KM3 bottom (280,300,320 at y=380)
                 makeWire('L1', [[140, 460], [140, 480], [280, 480], [280, 380]]),
                 makeWire('L2', [[160, 460], [160, 490], [300, 490], [300, 380]]),
                 makeWire('L3', [[180, 460], [180, 500], [320, 500], [320, 380]]),
 
-                // Star Contactor KM2 top star-point shorting bridge (380, 400, 420 at y=300)
                 makeWire('C1', [[380, 300], [400, 300]]),
                 makeWire('C1', [[400, 300], [420, 300]]),
 
-                // Star Contactor KM2 bottom (380, 400, 420 at y=380) tapped onto W2, U2, V2 bus
                 makeWire('L1', [[380, 380], [380, 480], [280, 480]]),
                 makeWire('L2', [[400, 380], [400, 490], [300, 490]]),
                 makeWire('L3', [[420, 380], [420, 500], [320, 500]]),
 
-                // Control Circuit
                 makeWire('L1', [[140, 100], [520, 100], [520, 80]]),
                 makeWire('C1', [[520, 160], [520, 180]]),
                 makeWire('C1', [[520, 260], [520, 280]]),
@@ -1535,7 +1622,6 @@ function buildStarterTemplate(key) {
         };
     }
 
-    // 2-Speed Separate Winding Motor Control (non-overlapping bus routing)
     return {
         name: '2-Speed Motor Control (LOW / HIGH)',
         components: [
@@ -1568,17 +1654,14 @@ function buildStarterTemplate(key) {
             makeWire('L1', [[140, 210], [260, 210], [260, 240]]),
             makeWire('L2', [[160, 220], [280, 220], [280, 240]]),
             makeWire('L3', [[180, 230], [300, 230], [300, 240]]),
-            // Low speed winding 1U, 1V, 1W (top of M1 at y=380)
             makeWire('L1', [[140, 320], [140, 380]]),
             makeWire('L2', [[160, 320], [160, 380]]),
             makeWire('L3', [[180, 320], [180, 380]]),
-            // High speed winding 2U, 2V, 2W (bottom of M1 at y=460, routed cleanly below M1)
             makeWire('L1', [[260, 320], [260, 490], [140, 490], [140, 460]]),
             makeWire('L2', [[280, 320], [280, 500], [160, 500], [160, 460]]),
             makeWire('L3', [[300, 320], [300, 510], [180, 510], [180, 460]]),
             makeWire('PE', [[220, 80], [220, 420], [200, 420]]),
 
-            // Control
             makeWire('L1', [[140, 100], [440, 100], [440, 80]]),
             makeWire('C1', [[440, 160], [440, 180]]),
             makeWire('C1', [[440, 260], [440, 280]]),
@@ -2596,7 +2679,6 @@ function buildElectricalGraph() {
         }
     }
 
-    // Multi-pass Step-Down Transformer propagation (supports chained transformers & PE-bonded X2)
     for (let tPass = 0; tPass < 3; tPass++) {
         for (const comp of state.components) {
             const def = CATALOG[comp.type];
@@ -2619,7 +2701,6 @@ function buildElectricalGraph() {
         }
     }
 
-    // Short-circuit checks
     for (const [root, pots] of Object.entries(nodePotentials)) {
         const liveAC = ['L1', 'L2', 'L3'].filter(p => pots.has(p));
         if (liveAC.length >= 2) {
@@ -2636,7 +2717,6 @@ function buildElectricalGraph() {
         }
     }
 
-    // Diode & Bridge Rectifier DC+ and DC- propagation
     for (const comp of state.components) {
         const def = CATALOG[comp.type];
         const tMap = compTermKeys.get(comp.id);
@@ -2648,12 +2728,10 @@ function buildElectricalGraph() {
             const aPots = nodePotentials[rA];
             const kPots = nodePotentials[rK];
 
-            // Forward bias: AC live or DC+ at Anode -> feeds DC+ at Cathode
             if (aPots && (aPots.has('L1') || aPots.has('L2') || aPots.has('L3') || aPots.has('SEC_L') || aPots.has('DC+'))) {
                 const v = nodeVoltages[rA] || 24;
                 propagateDirect(tMap['K'], 'DC+', v, v);
             }
-            // Return path: AC neutral/return or DC- at Cathode -> feeds DC- at Anode
             if (kPots && (kPots.has('N') || kPots.has('SEC_N') || kPots.has('DC-'))) {
                 propagateDirect(tMap['A'], 'DC-', 0, 0);
             }
@@ -2710,7 +2788,6 @@ function evaluatePotentialPair(potsA, potsB, vA = 0, vB = 0, llA = 0, llB = 0) {
     const hotA = ['L1', 'L2', 'L3'].filter(p => potsA.has(p));
     const hotB = ['L1', 'L2', 'L3'].filter(p => potsB.has(p));
 
-    // Phase-to-Neutral or Phase-to-PE (AC)
     if (hotA.length === 1 && (potsB.has('N') || potsB.has('PE')) && hotB.length === 0) {
         return { valid: true, voltage: vA || 230, mode: 'AC' };
     }
@@ -2718,13 +2795,11 @@ function evaluatePotentialPair(potsA, potsB, vA = 0, vB = 0, llA = 0, llB = 0) {
         return { valid: true, voltage: vB || 230, mode: 'AC' };
     }
 
-    // Phase-to-Phase (AC Line-to-Line)
     if (hotA.length === 1 && hotB.length === 1 && hotA[0] !== hotB[0]) {
         const lineV = Math.max(llA, llB) || Math.round((vA || 230) * 1.732);
         return { valid: true, voltage: lineV, mode: 'AC' };
     }
 
-    // Transformer Secondary (AC)
     if (potsA.has('SEC_L') && (potsB.has('SEC_N') || potsB.has('PE'))) {
         return { valid: true, voltage: vA || 24, mode: 'AC' };
     }
@@ -2732,7 +2807,6 @@ function evaluatePotentialPair(potsA, potsB, vA = 0, vB = 0, llA = 0, llB = 0) {
         return { valid: true, voltage: vB || 24, mode: 'AC' };
     }
 
-    // DC Supply / Rectified DC
     const dcPlusA = potsA.has('DC+') && !potsA.has('DC-');
     const dcMinusB = potsB.has('DC-') && !potsB.has('DC+');
     const dcPlusB = potsB.has('DC+') && !potsB.has('DC-');
@@ -2741,7 +2815,6 @@ function evaluatePotentialPair(potsA, potsB, vA = 0, vB = 0, llA = 0, llB = 0) {
         return { valid: true, voltage: Math.max(vA, vB) || 24, mode: 'DC' };
     }
 
-    // Half-wave Diode DC+ against N / SEC_N
     if (dcPlusA && (potsB.has('N') || potsB.has('SEC_N'))) {
         return { valid: true, voltage: vA || 24, mode: 'DC' };
     }
@@ -4398,6 +4471,22 @@ function setInspectorDirty(dirty) {
     }
 }
 
+function closeInspectorPanel() {
+    const panel = document.getElementById('properties-panel');
+    if (!panel) return;
+    resetInspectorDeleteConfirm();
+    panel.classList.add('hidden');
+    panel.classList.remove('flex');
+    resizeCanvas();
+}
+
+function resetInspectorDeleteConfirm() {
+    const confirmTab = document.getElementById('prop-del-confirm-tab');
+    const dupDelRow = document.getElementById('prop-dup-del-row');
+    if (confirmTab) confirmTab.classList.add('hidden');
+    if (dupDelRow) dupDelRow.classList.remove('hidden');
+}
+
 function highlightActiveColorSwatch(colorVal) {
     document.querySelectorAll('#prop-color-swatches button').forEach(btn => {
         const isMatch = btn.dataset.color.toLowerCase() === (colorVal || '').toLowerCase();
@@ -4462,6 +4551,7 @@ function populateInspector() {
     const footer = document.getElementById('prop-footer-actions');
     const titleEl = document.getElementById('prop-comp-type');
 
+    resetInspectorDeleteConfirm();
     setInspectorDirty(false);
     state.inspectorDraft = null;
 
@@ -4634,17 +4724,26 @@ function populateInspector() {
 }
 
 function applyInspectorChanges() {
-    if (!state.inspectorDraft) return;
+    if (!state.inspectorDraft) {
+        closeInspectorPanel();
+        return;
+    }
 
     if (state.inspectorDraft.kind === 'wire') {
         const wire = state.wires.find(w => w.id === state.inspectorDraft.id);
-        if (!wire) return;
+        if (!wire) {
+            closeInspectorPanel();
+            return;
+        }
         wire.tag = document.getElementById('prop-tag').value.trim();
         wire.comment = document.getElementById('prop-comment').value.trim();
         wire.potential = document.getElementById('prop-wire-potential').value;
     } else if (state.inspectorDraft.kind === 'comp') {
         const comp = state.components.find(c => c.id === state.inspectorDraft.id);
-        if (!comp) return;
+        if (!comp) {
+            closeInspectorPanel();
+            return;
+        }
         const def = CATALOG[comp.type];
         const compSet = new Set([comp.id]);
         const attachments = captureTerminalWireAttachments(compSet);
@@ -4704,6 +4803,7 @@ function applyInspectorChanges() {
         stepSimulation(0.016);
     }
     render();
+    closeInspectorPanel();
     showToast('Changes applied');
 }
 
@@ -4822,7 +4922,13 @@ function setupCanvasInteractions() {
         }
     });
 
+    // Prevent browser middle-click auto-scroll icon on canvas
+    canvas.addEventListener('auxclick', (e) => {
+        if (e.button === 1) e.preventDefault();
+    });
+
     canvas.addEventListener('pointerdown', (e) => {
+        if (e.button === 1) e.preventDefault();
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
         state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -4897,13 +5003,30 @@ function setupCanvasInteractions() {
             const wHit = !state.hoveredTerminal ? findWireHitDetails(world.x, world.y, getHitTolerance(11, 18)) : null;
             state.hoveredWire = wHit ? wHit.wire : null;
             updateLiveProbeHud();
-            state.panning = { startX: e.clientX - state.view.x, startY: e.clientY - state.view.y };
+            state.panning = { startX: e.clientX - state.view.x, startY: e.clientY - state.view.y, moved: false };
             render();
             return;
         }
 
-        if (e.button === 1 || state.spacePressed) {
-            state.panning = { startX: e.clientX - state.view.x, startY: e.clientY - state.view.y };
+        // Middle mouse button (roller wheel long-press/drag) selects multiple components via marquee box
+        if (e.button === 1) {
+            if (!e.shiftKey) state.selectedIds.clear();
+            state.marqueeSelection = {
+                startX: world.x,
+                startY: world.y,
+                currX: world.x,
+                currY: world.y,
+                additive: e.shiftKey
+            };
+            updateFloatingActions();
+            refreshInspectorIfOpen();
+            render();
+            return;
+        }
+
+        // Space + left drag pans canvas
+        if (state.spacePressed) {
+            state.panning = { startX: e.clientX - state.view.x, startY: e.clientY - state.view.y, moved: false };
             return;
         }
 
@@ -5084,19 +5207,13 @@ function setupCanvasInteractions() {
             return;
         }
 
-        if (state.tool === 'select' && !isTouchDevice()) {
-            if (!e.shiftKey) state.selectedIds.clear();
-            state.marqueeSelection = {
-                startX: world.x,
-                startY: world.y,
-                currX: world.x,
-                currY: world.y,
-                additive: e.shiftKey
-            };
-        } else {
-            state.selectedIds.clear();
-            state.panning = { startX: e.clientX - state.view.x, startY: e.clientY - state.view.y };
-        }
+        // Left mouse button long-press/drag on empty canvas drags/moves the canvas
+        if (!e.shiftKey) state.selectedIds.clear();
+        state.panning = {
+            startX: e.clientX - state.view.x,
+            startY: e.clientY - state.view.y,
+            moved: false
+        };
         updateFloatingActions();
         refreshInspectorIfOpen();
         render();
@@ -5140,6 +5257,7 @@ function setupCanvasInteractions() {
             if (state.panning) {
                 state.view.x = e.clientX - state.panning.startX;
                 state.view.y = e.clientY - state.panning.startY;
+                state.panning.moved = true;
             }
             render();
             return;
@@ -5273,6 +5391,8 @@ function setupCanvasInteractions() {
         if (state.panning) {
             state.view.x = e.clientX - state.panning.startX;
             state.view.y = e.clientY - state.panning.startY;
+            state.panning.moved = true;
+            canvas.style.cursor = 'grabbing';
             render();
             return;
         }
@@ -5285,6 +5405,7 @@ function setupCanvasInteractions() {
     function handlePointerRelease(e) {
         try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
         state.activePointers.delete(e.pointerId);
+        canvas.style.cursor = '';
 
         if (state.activePointers.size < 2) {
             state.pinchState = null;
@@ -5492,7 +5613,6 @@ function showResourcesDrawer() {
     if (sidebar) {
         sidebar.classList.remove('hidden');
         sidebar.classList.add('flex');
-        resizeCanvas();
     }
 }
 
@@ -5501,7 +5621,6 @@ function hideResourcesDrawer() {
     if (sidebar && !sidebar.classList.contains('hidden')) {
         sidebar.classList.add('hidden');
         sidebar.classList.remove('flex');
-        resizeCanvas();
     }
 }
 
@@ -5520,10 +5639,8 @@ function toggleInspectorPanel() {
         panel.classList.add('flex');
         populateInspector();
     } else {
-        panel.classList.add('hidden');
-        panel.classList.remove('flex');
+        closeInspectorPanel();
     }
-    resizeCanvas();
 }
 
 function resizeCanvas() {
@@ -5541,6 +5658,16 @@ window.addEventListener('load', () => {
     renderPalette();
     setupCanvasInteractions();
 
+    // Initialize draggable behavior for all pop-up menus & floating panels
+    makeElementDraggable(document.getElementById('properties-panel'), document.getElementById('properties-drag-handle'));
+    makeElementDraggable(document.getElementById('left-sidebar'), document.getElementById('left-sidebar-drag-handle'));
+    makeElementDraggable(document.getElementById('menu-file'), document.getElementById('menu-file-drag-handle'));
+    makeElementDraggable(document.getElementById('menu-help'), document.getElementById('menu-help-drag-handle'));
+    makeElementDraggable(document.getElementById('floating-quick-actions'), document.getElementById('floating-actions-drag-handle'));
+    makeElementDraggable(document.getElementById('live-probe-hud'), document.getElementById('live-probe-drag-handle'));
+    makeElementDraggable(document.getElementById('zoom-controls-hud'), document.getElementById('zoom-controls-drag-handle'));
+    makeElementDraggable(document.getElementById('alert-banner'), document.getElementById('alert-banner-drag-handle'));
+
     state.components = [];
     state.wires = [];
     pushHistory();
@@ -5556,16 +5683,18 @@ window.addEventListener('load', () => {
         toggleResourcesDrawer();
     });
 
+    document.getElementById('btn-close-sidebar').addEventListener('click', (e) => {
+        e.stopPropagation();
+        hideResourcesDrawer();
+    });
+
     document.getElementById('btn-toggle-inspector').addEventListener('click', (e) => {
         e.stopPropagation();
         toggleInspectorPanel();
     });
 
     document.getElementById('btn-close-props').addEventListener('click', () => {
-        const panel = document.getElementById('properties-panel');
-        panel.classList.add('hidden');
-        panel.classList.remove('flex');
-        resizeCanvas();
+        closeInspectorPanel();
     });
 
     document.getElementById('btn-help-menu').addEventListener('click', (e) => {
@@ -5821,13 +5950,39 @@ window.addEventListener('load', () => {
         });
     });
 
+    // Pressing ENTER anywhere inside the Properties Inspector applies changes & exits the menu
+    document.getElementById('properties-panel').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && document.activeElement && document.activeElement.tagName !== 'BUTTON') {
+            e.preventDefault();
+            e.stopPropagation();
+            applyInspectorChanges();
+        }
+    });
+
     document.getElementById('prop-btn-apply').addEventListener('click', applyInspectorChanges);
     document.getElementById('prop-btn-reset').addEventListener('click', () => {
         populateInspector();
         showToast('Draft reset');
     });
     document.getElementById('prop-btn-dup').addEventListener('click', duplicateSelected);
-    document.getElementById('prop-btn-del').addEventListener('click', deleteSelected);
+
+    // Inspector Delete button triggers confirmation tab; Yes deletes and closes inspector
+    document.getElementById('prop-btn-del').addEventListener('click', () => {
+        if (state.isSimulating || state.selectedIds.size === 0) return;
+        document.getElementById('prop-dup-del-row').classList.add('hidden');
+        document.getElementById('prop-del-confirm-tab').classList.remove('hidden');
+    });
+
+    document.getElementById('prop-btn-del-no').addEventListener('click', () => {
+        resetInspectorDeleteConfirm();
+    });
+
+    document.getElementById('prop-btn-del-yes').addEventListener('click', () => {
+        resetInspectorDeleteConfirm();
+        deleteSelected();
+        closeInspectorPanel();
+        showToast('Item deleted');
+    });
 
     window.addEventListener('keydown', (e) => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;

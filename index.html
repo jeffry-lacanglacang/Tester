@@ -348,7 +348,7 @@
             <div id="palette-container" class="flex-1 overflow-y-auto p-2.5 space-y-3"></div>
 
             <div class="p-2.5 border-t border-slate-200 dark:border-cad-borderDark bg-slate-50 dark:bg-slate-900/70 text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
-                <div class="flex justify-between"><span>Tap symbol</span><span class="font-mono font-semibold">Place on Grid</span></div>
+                <div class="flex justify-between"><span>Click or Drag symbol</span><span class="font-mono font-semibold">Place on Grid</span></div>
                 <div class="flex justify-between"><span>Drag empty</span><span class="font-mono font-semibold">Box Multi-Select</span></div>
                 <div class="flex justify-between"><span>Hover in Sim</span><span class="font-mono font-semibold">Live Voltage Probe</span></div>
             </div>
@@ -425,12 +425,11 @@
             </div>
         </main>
 
-        <!-- DRAGGABLE FLOATING PROPERTIES INSPECTOR -->
+        <!-- FIXED FLOATING PROPERTIES INSPECTOR -->
         <aside id="properties-panel" class="hidden fixed right-2 sm:right-4 top-[46px] sm:top-[56px] w-[min(320px,92vw)] max-h-[calc(100dvh-86px)] bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-2xl flex-col z-40 shrink-0 shadow-2xl overflow-hidden">
-            <div id="properties-drag-handle" title="Drag to move Properties Inspector" class="p-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between gap-2 cursor-move touch-none select-none">
+            <div class="p-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between gap-2 select-none">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
-                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/></svg>
                         <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-blue-300">Properties Inspector</h3>
                         <span id="prop-dirty-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950">UNAPPLIED</span>
                     </div>
@@ -1104,6 +1103,7 @@ const state = {
     drawingWire: null,
     draggingComp: null,
     draggingWire: null,
+    draggingPaletteItem: null,
     marqueeSelection: null,
     panning: null,
     spacePressed: false,
@@ -3156,6 +3156,7 @@ function startSimulation() {
     state.drawingWire = null;
     state.draggingComp = null;
     state.draggingWire = null;
+    state.draggingPaletteItem = null;
     state.marqueeSelection = null;
     state.needsSimRender = true;
 
@@ -4155,6 +4156,28 @@ function render() {
         drawComponent(ctx, comp, state.selectedIds.has(comp.id));
     }
 
+    // Ghost preview when dragging a component from palette onto canvas (desktop)
+    if (state.draggingPaletteItem && !state.isSimulating) {
+        const { type, x, y } = state.draggingPaletteItem;
+        const def = CATALOG[type];
+        if (def) {
+            ctx.save();
+            ctx.globalAlpha = 0.65;
+            drawComponent(ctx, {
+                id: '__ghost__',
+                type,
+                tag: def.defaultTag,
+                x: snapVal(x),
+                y: snapVal(y),
+                rotation: 0,
+                closed: !!def.defaultClosed,
+                color: def.defaultColor || '#22c55e',
+                comment: def.isLabel ? 'SECTION TITLE' : ''
+            }, true);
+            ctx.restore();
+        }
+    }
+
     if (state.marqueeSelection && !state.isSimulating) {
         const ms = state.marqueeSelection;
         const rx = Math.min(ms.startX, ms.currX);
@@ -4862,7 +4885,13 @@ function setupCanvasInteractions() {
     let dragFileCounter = 0;
 
     wrapper.addEventListener('dragenter', (e) => {
-        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+        if (!e.dataTransfer) return;
+        const types = Array.from(e.dataTransfer.types || []);
+        if (types.includes('application/x-mcs-component') || state.draggingPaletteItem) {
+            e.preventDefault();
+            return;
+        }
+        if (types.includes('Files')) {
             e.preventDefault();
             dragFileCounter++;
             if (dropOverlay) dropOverlay.classList.remove('hidden');
@@ -4870,14 +4899,36 @@ function setupCanvasInteractions() {
     });
 
     wrapper.addEventListener('dragover', (e) => {
-        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+        if (!e.dataTransfer) return;
+        const types = Array.from(e.dataTransfer.types || []);
+        if (types.includes('application/x-mcs-component') || state.draggingPaletteItem) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+            const world = screenToWorld(e.clientX, e.clientY);
+            const compType = state.draggingPaletteItem ? state.draggingPaletteItem.type : null;
+            if (compType && CATALOG[compType]) {
+                state.draggingPaletteItem = { type: compType, x: world.x, y: world.y };
+                render();
+            }
+            return;
+        }
+        if (types.includes('Files')) {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'copy';
         }
     });
 
     wrapper.addEventListener('dragleave', (e) => {
-        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+        if (!e.dataTransfer) return;
+        const types = Array.from(e.dataTransfer.types || []);
+        if (types.includes('application/x-mcs-component') || state.draggingPaletteItem) {
+            if (!wrapper.contains(e.relatedTarget)) {
+                state.draggingPaletteItem = null;
+                render();
+            }
+            return;
+        }
+        if (types.includes('Files')) {
             dragFileCounter = Math.max(0, dragFileCounter - 1);
             if (dragFileCounter === 0 && dropOverlay) {
                 dropOverlay.classList.add('hidden');
@@ -4886,7 +4937,21 @@ function setupCanvasInteractions() {
     });
 
     wrapper.addEventListener('drop', (e) => {
-        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        if (!e.dataTransfer) return;
+        const compType = e.dataTransfer.getData('application/x-mcs-component') || (state.draggingPaletteItem && state.draggingPaletteItem.type);
+        if (compType && CATALOG[compType]) {
+            e.preventDefault();
+            state.draggingPaletteItem = null;
+            const world = screenToWorld(e.clientX, e.clientY);
+            if (state.isSimulating) {
+                showToast('Stop simulation before placing components', true);
+                render();
+                return;
+            }
+            addComponentAt(compType, world.x, world.y);
+            return;
+        }
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
             e.preventDefault();
             dragFileCounter = 0;
             if (dropOverlay) dropOverlay.classList.add('hidden');
@@ -5679,11 +5744,38 @@ function renderPalette(filterText = '') {
         for (const [typeKey, def] of items) {
             const card = document.createElement('button');
             card.type = 'button';
-            card.className = 'min-h-[68px] flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 border border-slate-200/80 dark:border-slate-700/80 text-center transition active:scale-95';
+            card.draggable = true;
+            card.className = 'min-h-[68px] flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 border border-slate-200/80 dark:border-slate-700/80 text-center transition active:scale-95 cursor-grab active:cursor-grabbing';
             card.innerHTML = `
                 ${getSymbolMiniIcon(typeKey)}
                 <span class="mt-1.5 text-[11px] font-medium leading-tight text-slate-800 dark:text-slate-100 line-clamp-2">${def.name}</span>
             `;
+
+            card.addEventListener('dragstart', (e) => {
+                if (!isDesktopMode()) {
+                    e.preventDefault();
+                    return;
+                }
+                if (state.isSimulating) {
+                    e.preventDefault();
+                    showToast('Stop simulation before adding components', true);
+                    return;
+                }
+                state.draggingPaletteItem = { type: typeKey, x: state.mouseWorld.x, y: state.mouseWorld.y };
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'copy';
+                    e.dataTransfer.setData('application/x-mcs-component', typeKey);
+                    e.dataTransfer.setData('text/plain', def.name);
+                }
+            });
+
+            card.addEventListener('dragend', () => {
+                if (state.draggingPaletteItem) {
+                    state.draggingPaletteItem = null;
+                    render();
+                }
+            });
+
             card.addEventListener('click', () => {
                 const canvas = document.getElementById('cad-canvas');
                 const dpr = window.devicePixelRatio || 1;
@@ -5774,25 +5866,8 @@ window.addEventListener('load', () => {
 
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
-    function clampInspectorToViewport() {
-        const panel = document.getElementById('properties-panel');
-        if (!panel || panel.classList.contains('hidden')) return;
-        if (panel.style.left && panel.style.left !== 'auto') {
-            const rect = panel.getBoundingClientRect();
-            const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-            const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-            const maxLeft = Math.max(8, vw - rect.width - 8);
-            const maxTop = Math.max(8, vh - 60);
-            panel.style.left = `${Math.min(maxLeft, Math.max(8, rect.left))}px`;
-            panel.style.top = `${Math.min(maxTop, Math.max(8, rect.top))}px`;
-        }
-    }
-    window.addEventListener('resize', clampInspectorToViewport);
     if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', () => {
-            resizeCanvas();
-            clampInspectorToViewport();
-        });
+        window.visualViewport.addEventListener('resize', resizeCanvas);
     }
 
     document.getElementById('btn-toggle-sidebar').addEventListener('click', (e) => {
@@ -6071,52 +6146,6 @@ window.addEventListener('load', () => {
             }
         });
     });
-
-    (function setupDraggableInspector() {
-        const panel = document.getElementById('properties-panel');
-        const handle = document.getElementById('properties-drag-handle');
-        const closeBtn = document.getElementById('btn-close-props');
-        if (!panel || !handle) return;
-        let dragState = null;
-
-        if (closeBtn) {
-            closeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-        }
-
-        handle.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0 && e.pointerType === 'mouse') return;
-            const rect = panel.getBoundingClientRect();
-            panel.style.right = 'auto';
-            panel.style.bottom = 'auto';
-            panel.style.left = `${rect.left}px`;
-            panel.style.top = `${rect.top}px`;
-            dragState = {
-                offsetX: e.clientX - rect.left,
-                offsetY: e.clientY - rect.top
-            };
-            try { handle.setPointerCapture(e.pointerId); } catch (err) {}
-            e.preventDefault();
-        });
-
-        handle.addEventListener('pointermove', (e) => {
-            if (!dragState) return;
-            const rect = panel.getBoundingClientRect();
-            const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
-            const maxTop = Math.max(8, window.innerHeight - 60);
-            const nextLeft = Math.min(maxLeft, Math.max(8, e.clientX - dragState.offsetX));
-            const nextTop = Math.min(maxTop, Math.max(8, e.clientY - dragState.offsetY));
-            panel.style.left = `${nextLeft}px`;
-            panel.style.top = `${nextTop}px`;
-        });
-
-        const stopDrag = (e) => {
-            if (!dragState) return;
-            dragState = null;
-            try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
-        };
-        handle.addEventListener('pointerup', stopDrag);
-        handle.addEventListener('pointercancel', stopDrag);
-    })();
 
     ['prop-rated-v', 'prop-supply-mode'].forEach(id => {
         const el = document.getElementById(id);

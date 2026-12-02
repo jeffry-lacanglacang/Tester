@@ -411,23 +411,6 @@
                 </button>
             </div>
 
-            <!-- DELETE CONFIRMATION MODAL (CENTERED ON CANVAS) -->
-            <div id="delete-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-slate-950/45 backdrop-blur-xs p-4">
-                <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border-2 border-red-500/70 shadow-2xl p-5 space-y-4 text-center">
-                    <div class="mx-auto w-12 h-12 rounded-full bg-red-100 dark:bg-red-950/80 text-red-600 dark:text-red-400 flex items-center justify-center">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    </div>
-                    <div class="space-y-1">
-                        <h3 id="delete-confirm-title" class="text-base font-bold text-slate-900 dark:text-white">Confirm Deletion</h3>
-                        <p id="delete-confirm-message" class="text-xs text-slate-600 dark:text-slate-300">Are you sure you want to delete the selected item(s)?</p>
-                    </div>
-                    <div class="flex gap-2.5 pt-1">
-                        <button id="btn-confirm-delete-cancel" type="button" class="touch-target flex-1 py-2.5 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-900 dark:text-white text-xs font-bold transition active:scale-95">Cancel</button>
-                        <button id="btn-confirm-delete-yes" type="button" class="touch-target flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-md transition active:scale-95">Yes, Delete</button>
-                    </div>
-                </div>
-            </div>
-
             <div class="flex absolute bottom-3 right-3 z-20 items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-slate-200 dark:border-slate-700 rounded-xl shadow-md overflow-hidden">
                 <button id="btn-mob-undo" type="button" title="Undo last action (Ctrl+Z)" aria-label="Undo last action" class="touch-target flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 disabled:opacity-40">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
@@ -1799,30 +1782,6 @@ function playClickSound() {
         osc.start();
         osc.stop(ctx.currentTime + 0.045);
     } catch (e) {}
-}
-
-function playWarningSound() {
-    if (!state.soundEnabled) return;
-    try {
-        const ctx = getNativeAudioCtx();
-        if (ctx) {
-            const now = ctx.currentTime;
-            [520, 390].forEach((freq, idx) => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-                gain.gain.setValueAtTime(0.16, now + idx * 0.09);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.085);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(now + idx * 0.09);
-                osc.stop(now + idx * 0.09 + 0.09);
-            });
-            return;
-        }
-    } catch (e) {}
-    playClickSound();
 }
 
 function setBuzzerSound(active) {
@@ -4303,7 +4262,7 @@ function closeInspectorPanel() {
     }
 }
 
-function performDeleteSelected() {
+function deleteSelected() {
     if (state.isSimulating || state.selectedIds.size === 0) return;
     state.components = state.components.filter(c => !state.selectedIds.has(c.id));
     state.wires = state.wires.filter(w => !state.selectedIds.has(w.id));
@@ -4314,32 +4273,6 @@ function performDeleteSelected() {
     render();
     closeInspectorPanel();
     showToast('Deleted selected item(s)');
-}
-
-function deleteSelected() {
-    if (state.isSimulating || state.selectedIds.size === 0) return;
-    ensureAudioReady();
-    playWarningSound();
-    const modal = document.getElementById('delete-confirm-modal');
-    const msg = document.getElementById('delete-confirm-message');
-    if (!modal) {
-        performDeleteSelected();
-        return;
-    }
-    const count = state.selectedIds.size;
-    if (msg) {
-        msg.textContent = count === 1
-            ? 'Are you sure you want to delete the selected item?'
-            : `Are you sure you want to delete ${count} selected items?`;
-    }
-    modal.classList.remove('hidden');
-    const cancelBtn = document.getElementById('btn-confirm-delete-cancel');
-    const yesBtn = document.getElementById('btn-confirm-delete-yes');
-    if (cancelBtn) cancelBtn.classList.remove('menu-item-active');
-    if (yesBtn) {
-        yesBtn.classList.add('menu-item-active');
-        yesBtn.focus();
-    }
 }
 
 function updateFloatingActions() {
@@ -5694,13 +5627,6 @@ window.addEventListener('load', () => {
     });
 
     document.getElementById('btn-fit-view').addEventListener('click', fitSchematicToScreen);
-    document.getElementById('btn-confirm-delete-yes').addEventListener('click', () => {
-        document.getElementById('delete-confirm-modal').classList.add('hidden');
-        performDeleteSelected();
-    });
-    document.getElementById('btn-confirm-delete-cancel').addEventListener('click', () => {
-        document.getElementById('delete-confirm-modal').classList.add('hidden');
-    });
 
     document.getElementById('btn-zoom-in').addEventListener('click', () => {
         const canvas = document.getElementById('cad-canvas');
@@ -6048,42 +5974,7 @@ window.addEventListener('load', () => {
             return;
         }
 
-        // 2. Delete Confirmation Modal
-        const delModal = document.getElementById('delete-confirm-modal');
-        if (delModal && !delModal.classList.contains('hidden')) {
-            const delBtns = [
-                document.getElementById('btn-confirm-delete-cancel'),
-                document.getElementById('btn-confirm-delete-yes')
-            ].filter(Boolean);
-            let curIdx = delBtns.findIndex(b => b.classList.contains('menu-item-active'));
-            if (curIdx < 0) curIdx = delBtns.findIndex(b => b === document.activeElement);
-            if (curIdx < 0) curIdx = 1;
-
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                e.preventDefault();
-                e.stopPropagation();
-                const nextIdx = (curIdx + 1) % delBtns.length;
-                delBtns.forEach(b => b.classList.remove('menu-item-active'));
-                delBtns[nextIdx].classList.add('menu-item-active');
-                delBtns[nextIdx].focus();
-                return;
-            }
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                e.stopPropagation();
-                if (delBtns[curIdx]) delBtns[curIdx].click();
-                return;
-            }
-            if (e.key === 'Escape') {
-                e.preventDefault();
-                e.stopPropagation();
-                delModal.classList.add('hidden');
-                return;
-            }
-            return;
-        }
-
-        // 3. File / Templates / Export Popup Menu
+        // 2. File / Templates / Export Popup Menu
         const fileMenu = document.getElementById('menu-file');
         if (fileMenu && !fileMenu.classList.contains('hidden')) {
             if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
@@ -6117,7 +6008,7 @@ window.addEventListener('load', () => {
             }
         }
 
-        // 4. Resources Palette Drawer
+        // 3. Resources Palette Drawer
         const leftSidebar = document.getElementById('left-sidebar');
         if (leftSidebar && !leftSidebar.classList.contains('hidden')) {
             const searchEl = document.getElementById('palette-search');
@@ -6168,7 +6059,7 @@ window.addEventListener('load', () => {
             }
         }
 
-        // 5. Properties Inspector Popup Panel
+        // 4. Properties Inspector Popup Panel
         const inspPanel = document.getElementById('properties-panel');
         if (inspPanel && !inspPanel.classList.contains('hidden')) {
             const activeEl = document.activeElement;
@@ -6312,4 +6203,4 @@ window.addEventListener('load', () => {
 });
 </script>
 </body>
-    </html>
+</html>

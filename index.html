@@ -5833,16 +5833,9 @@ window.addEventListener('load', () => {
         }
         const sidebar = document.getElementById('left-sidebar');
         const toggleBtn = document.getElementById('btn-toggle-sidebar');
-        if (sidebar && !sidebar.classList.contains('hidden')) {
+        if (window.innerWidth < 768 && sidebar && !sidebar.classList.contains('hidden')) {
             if (!sidebar.contains(e.target) && (!toggleBtn || !toggleBtn.contains(e.target))) {
                 hideResourcesDrawer();
-            }
-        }
-        const inspPanel = document.getElementById('properties-panel');
-        const inspToggleBtn = document.getElementById('btn-toggle-inspector');
-        if (inspPanel && !inspPanel.classList.contains('hidden')) {
-            if (!inspPanel.contains(e.target) && (!inspToggleBtn || !inspToggleBtn.contains(e.target))) {
-                closeInspectorPanel();
             }
         }
         const fileMenu = document.getElementById('menu-file');

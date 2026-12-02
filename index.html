@@ -1952,15 +1952,23 @@ function findWireTapTargetAt(wx, wy, tolerance = getHitTolerance(11, 18), exclud
     return bestHit;
 }
 
+function getLabelBubbleSize(comp) {
+    const def = CATALOG[comp.type];
+    const text = comp.comment || comp.tag || 'SECTION TITLE';
+    const estWidth = Math.max(def.width, text.length * 7.5 + 28);
+    return { width: estWidth, height: def.height };
+}
+
 function findComponentAt(wx, wy) {
     for (let i = state.components.length - 1; i >= 0; i--) {
         const comp = state.components[i];
         const def = CATALOG[comp.type];
         if (!def) continue;
+        const size = def.isLabel ? getLabelBubbleSize(comp) : def;
         const rot = ((comp.rotation || 0) % 180 + 180) % 180;
         const pad = isTouchDevice() ? 14 : 8;
-        const hw = (rot === 0 ? def.width : def.height) / 2 + pad;
-        const hh = (rot === 0 ? def.height : def.width) / 2 + pad;
+        const hw = (rot === 0 ? size.width : size.height) / 2 + pad;
+        const hh = (rot === 0 ? size.height : size.width) / 2 + pad;
         if (Math.abs(wx - comp.x) <= hw && Math.abs(wy - comp.y) <= hh) {
             return comp;
         }
@@ -3303,9 +3311,10 @@ function drawComponent(ctx, comp, isSelected) {
     ctx.translate(comp.x, comp.y);
 
     if (isSelected && !state.isSimulating) {
+        const size = def.isLabel ? getLabelBubbleSize(comp) : def;
         const rot = ((comp.rotation || 0) % 180 + 180) % 180;
-        const bw = (rot === 0 ? def.width : def.height) + 12;
-        const bh = (rot === 0 ? def.height : def.width) + 12;
+        const bw = (rot === 0 ? size.width : size.height) + 12;
+        const bh = (rot === 0 ? size.height : size.width) + 12;
         ctx.save();
         ctx.strokeStyle = '#3b82f6';
         ctx.lineWidth = 1.5;
@@ -3862,11 +3871,22 @@ function drawComponent(ctx, comp, isSelected) {
         ctx.closePath();
         ctx.fill();
     } else if (def.isLabel) {
+        const labelText = comp.comment || comp.tag || 'SECTION TITLE';
         ctx.font = 'bold 12px "Inter", sans-serif';
+        const measuredW = ctx.measureText(labelText).width;
+        const bubbleW = Math.max(def.width, measuredW + 24);
+        const bubbleH = 30;
+        ctx.fillStyle = isDark ? 'rgba(30, 58, 138, 0.25)' : 'rgba(219, 234, 254, 0.75)';
+        ctx.strokeStyle = isDark ? 'rgba(96, 165, 250, 0.45)' : 'rgba(59, 130, 246, 0.45)';
+        ctx.lineWidth = 1.25;
+        roundRectPath(ctx, -bubbleW / 2, -bubbleH / 2, bubbleW, bubbleH, 10);
+        ctx.fill();
+        ctx.stroke();
+
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = isDark ? '#93c5fd' : '#1d4ed8';
-        ctx.fillText(comp.comment || comp.tag || 'SECTION TITLE', 0, 0);
+        ctx.fillText(labelText, 0, 0);
     }
 
     ctx.restore();
@@ -4290,7 +4310,9 @@ function updateFloatingActions() {
     if (!bar) return;
     const panel = document.getElementById('properties-panel');
     const isInspectorOpen = panel && !panel.classList.contains('hidden');
-    if (!state.isSimulating && !isInspectorOpen && state.selectedIds.size > 0 && !isDesktopMode()) {
+    const sidebar = document.getElementById('left-sidebar');
+    const isComponentsOpen = sidebar && !sidebar.classList.contains('hidden');
+    if (!state.isSimulating && !isInspectorOpen && !isComponentsOpen && state.selectedIds.size > 0 && !isDesktopMode()) {
         bar.classList.remove('hidden');
     } else {
         bar.classList.add('hidden');
@@ -4790,6 +4812,47 @@ function fitSchematicToScreen() {
     state.view.y = (vh - bh * zoom) / 2 - minY * zoom;
     document.getElementById('zoom-level-label').textContent = `${Math.round(zoom * 100)}%`;
     render();
+}
+
+let editingAnnotationCompId = null;
+
+function openAnnotationEditor(comp) {
+    if (!comp || state.isSimulating) return;
+    const def = CATALOG[comp.type];
+    if (!def || !def.isLabel) return;
+    const modal = document.getElementById('text-annotation-modal');
+    const input = document.getElementById('annotation-edit-input');
+    if (!modal || !input) return;
+    editingAnnotationCompId = comp.id;
+    input.value = comp.comment || (comp.tag && comp.tag !== 'NOTE' ? comp.tag : '') || '';
+    modal.classList.remove('hidden');
+    setTimeout(() => {
+        input.focus();
+        input.select();
+    }, 20);
+}
+
+function closeAnnotationEditor() {
+    const modal = document.getElementById('text-annotation-modal');
+    if (modal) modal.classList.add('hidden');
+    editingAnnotationCompId = null;
+}
+
+function saveAnnotationEditor() {
+    if (!editingAnnotationCompId) {
+        closeAnnotationEditor();
+        return;
+    }
+    const comp = state.components.find(c => c.id === editingAnnotationCompId);
+    const input = document.getElementById('annotation-edit-input');
+    if (comp && input) {
+        comp.comment = input.value.trim();
+        pushHistory();
+        refreshInspectorIfOpen();
+        render();
+        showToast('Annotation updated');
+    }
+    closeAnnotationEditor();
 }
 
 function setupCanvasInteractions() {
@@ -5463,7 +5526,9 @@ function setupCanvasInteractions() {
         }
 
         if (state.draggingComp) {
-            if (state.draggingComp.moved) {
+            const releasedComp = state.draggingComp.comp;
+            const wasMoved = state.draggingComp.moved;
+            if (wasMoved) {
                 for (const att of state.draggingComp.attachments) {
                     const w = state.wires.find(item => item.id === att.wireId);
                     if (w) w.points = simplifyWirePoints(w.points);
@@ -5472,6 +5537,13 @@ function setupCanvasInteractions() {
             }
             state.draggingComp = null;
             render();
+
+            if (!wasMoved && !state.isSimulating && (e.pointerType === 'touch' || isTouchDevice())) {
+                const def = releasedComp ? CATALOG[releasedComp.type] : null;
+                if (def && def.isLabel) {
+                    openAnnotationEditor(releasedComp);
+                }
+            }
         }
 
         if (state.draggingWire) {
@@ -5492,7 +5564,8 @@ function setupCanvasInteractions() {
     canvas.addEventListener('pointerup', handlePointerRelease);
     canvas.addEventListener('pointercancel', handlePointerRelease);
 
-    canvas.addEventListener('dblclick', () => {
+    canvas.addEventListener('dblclick', (e) => {
+        if (e.button !== 0) return;
         if (state.drawingWire && state.drawingWire.points.length >= 2) {
             const cleanPts = simplifyWirePoints(state.drawingWire.points);
             if (cleanPts.length >= 2) {
@@ -5512,6 +5585,22 @@ function setupCanvasInteractions() {
             }
             state.drawingWire = null;
             render();
+            return;
+        }
+        if (!state.isSimulating) {
+            const world = screenToWorld(e.clientX, e.clientY);
+            const hitComp = findComponentAt(world.x, world.y);
+            if (hitComp) {
+                const def = CATALOG[hitComp.type];
+                if (def && def.isLabel) {
+                    state.selectedIds.clear();
+                    state.selectedIds.add(hitComp.id);
+                    updateFloatingActions();
+                    refreshInspectorIfOpen();
+                    render();
+                    openAnnotationEditor(hitComp);
+                }
+            }
         }
     });
 
@@ -5627,6 +5716,7 @@ function showResourcesDrawer() {
     if (sidebar) {
         sidebar.classList.remove('hidden');
         sidebar.classList.add('flex');
+        updateFloatingActions();
         resizeCanvas();
     }
 }
@@ -5636,6 +5726,7 @@ function hideResourcesDrawer() {
     if (sidebar && !sidebar.classList.contains('hidden')) {
         sidebar.classList.add('hidden');
         sidebar.classList.remove('flex');
+        updateFloatingActions();
         resizeCanvas();
     }
 }
@@ -5715,6 +5806,26 @@ window.addEventListener('load', () => {
     });
 
     document.getElementById('btn-close-props').addEventListener('click', closeInspectorPanel);
+
+    const annModal = document.getElementById('text-annotation-modal');
+    const annInput = document.getElementById('annotation-edit-input');
+    document.getElementById('btn-close-annotation-modal').addEventListener('click', closeAnnotationEditor);
+    document.getElementById('btn-cancel-annotation').addEventListener('click', closeAnnotationEditor);
+    document.getElementById('btn-save-annotation').addEventListener('click', saveAnnotationEditor);
+    annModal.addEventListener('click', (e) => {
+        if (e.target === annModal) closeAnnotationEditor();
+    });
+    annInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            saveAnnotationEditor();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeAnnotationEditor();
+        }
+    });
 
     document.addEventListener('pointerdown', (e) => {
         const ctxMenu = document.getElementById('canvas-context-menu');
@@ -6362,5 +6473,20 @@ window.addEventListener('load', () => {
     requestAnimationFrame(mainLoop);
 });
 </script>
+    <!-- TEXT ANNOTATION EDITOR MODAL -->
+    <div id="text-annotation-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-start sm:items-center justify-center pt-16 sm:pt-0 p-4">
+        <div id="text-annotation-card" class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Text Annotation</h3>
+                <button id="btn-close-annotation-modal" type="button" class="touch-target flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold">✕</button>
+            </div>
+            <input id="annotation-edit-input" type="text" placeholder="Enter annotation text..." class="touch-target w-full px-3 py-2.5 text-sm font-medium bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button id="btn-cancel-annotation" type="button" class="touch-target px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition">Cancel</button>
+                <button id="btn-save-annotation" type="button" class="touch-target px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition">Save</button>
+            </div>
+        </div>
+    </div>
+
 </body>
 </html>

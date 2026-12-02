@@ -5802,13 +5802,22 @@ function setupCanvasInteractions() {
             const hitComp = findComponentAt(world.x, world.y);
             if (hitComp) {
                 const def = CATALOG[hitComp.type];
+                state.selectedIds.clear();
+                state.selectedIds.add(hitComp.id);
                 if (def && def.isLabel) {
-                    state.selectedIds.clear();
-                    state.selectedIds.add(hitComp.id);
                     updateFloatingActions();
                     refreshInspectorIfOpen();
                     render();
                     openAnnotationEditor(hitComp);
+                } else {
+                    const panel = document.getElementById('properties-panel');
+                    if (panel && panel.classList.contains('hidden')) {
+                        panel.classList.remove('hidden');
+                        panel.classList.add('flex');
+                    }
+                    populateInspector();
+                    updateFloatingActions();
+                    resizeCanvas();
                 }
             }
         }

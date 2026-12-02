@@ -759,6 +759,15 @@ const CATALOG = {
             { id: '2', label: '2', x: 0, y: 40 }
         ]
     },
+    'overload_3p': {
+        cat: 'protections', name: '3-Pole Thermal Overload Relay', defaultTag: 'F3', width: 80, height: 80,
+        isOverload3P: true, defaultClosed: false, defaultLinkedMotor: 'M1', defaultTripDelay: 2.5,
+        terminals: [
+            { id: '1', label: '1', x: -20, y: -40 }, { id: '2', label: '2', x: -20, y: 40 },
+            { id: '3', label: '3', x: 0,   y: -40 }, { id: '4', label: '4', x: 0,   y: 40 },
+            { id: '5', label: '5', x: 20,  y: -40 }, { id: '6', label: '6', x: 20,  y: 40 }
+        ]
+    },
     'overload_relay': {
         cat: 'protections', name: 'Thermal Overload (95-96 / 97-98)', defaultTag: 'F3', width: 80, height: 80,
         isOverload: true, defaultClosed: false, defaultLinkedMotor: 'M1', defaultTripDelay: 2.5,
@@ -2392,6 +2401,10 @@ function buildElectricalGraph() {
             const tripped = !!comp.closed;
             if (!tripped) addCondEdge(tMap['95'], tMap['96']);
             else addCondEdge(tMap['97'], tMap['98']);
+        } else if (def.isOverload3P) {
+            addCondEdge(tMap['1'], tMap['2']);
+            addCondEdge(tMap['3'], tMap['4']);
+            addCondEdge(tMap['5'], tMap['6']);
         } else if (def.isContact) {
             const tag = (comp.tag || '').trim().toUpperCase();
             const actuated = tag ? !!state.simRuntime.coilActive[tag] : false;
@@ -3067,6 +3080,66 @@ function stepSimulation(dt) {
 
     for (const comp of state.components) {
         const def = CATALOG[comp.type];
+        if (!def || !def.isOverload3P || comp.closed) continue;
+        const tMap = graph.compTermKeys.get(comp.id);
+        const tripDelay = Math.max(0.5, Number(comp.tripDelay ?? def.defaultTripDelay ?? 2.5));
+        const targetMotorTag = (comp.linkedMotor || def.defaultLinkedMotor || 'M1').trim().toUpperCase();
+        const mState = motorStatesByTag[targetMotorTag];
+
+        let faultReason = null;
+        if (tMap) {
+            const getPh = s => s ? (s.has('L1') ? 'L1' : s.has('L2') ? 'L2' : s.has('L3') ? 'L3' : null) : null;
+            const r1 = graph.find(tMap['1']);
+            const r3 = graph.find(tMap['3']);
+            const r5 = graph.find(tMap['5']);
+            const pots = [graph.nodePotentials[r1], graph.nodePotentials[r3], graph.nodePotentials[r5]];
+            const phases = pots.map(getPh);
+            const presentPhases = phases.filter(Boolean);
+            const hasInvalidPot = pots.some(s => s && (s.has('DC+') || s.has('DC-') || s.has('SEC_L') || s.has('N') || s.has('PE')));
+
+            if (hasInvalidPot) {
+                faultReason = 'FAULTY WIRING';
+            } else if (presentPhases.length === 1 || presentPhases.length === 2) {
+                faultReason = 'PHASE LOSS / FAULTY WIRING';
+            } else if (presentPhases.length === 3 && new Set(presentPhases).size < 3) {
+                faultReason = 'DUPLICATE PHASE WIRING';
+            } else if (mState && mState.fault) {
+                faultReason = `${mState.fault} on ${targetMotorTag}`;
+            } else {
+                const outRoots = [graph.find(tMap['2']), graph.find(tMap['4']), graph.find(tMap['6'])];
+                for (const mc of state.components) {
+                    const mDef = CATALOG[mc.type];
+                    if (!mDef || !mDef.isMotor) continue;
+                    const ms = motorStates[mc.id];
+                    if (!ms || !ms.fault) continue;
+                    const mtMap = graph.compTermKeys.get(mc.id);
+                    if (!mtMap) continue;
+                    const mInRoots = Object.values(mtMap).map(k => graph.find(k));
+                    if (outRoots.some(or => or && mInRoots.includes(or))) {
+                        faultReason = `${ms.fault} on ${mc.tag || mDef.defaultTag}`;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (faultReason) {
+            anyActiveTimer = true;
+            state.simRuntime.overloadTimers[comp.id] = (state.simRuntime.overloadTimers[comp.id] || 0) + safeDt;
+            if (state.simRuntime.overloadTimers[comp.id] >= tripDelay) {
+                comp.closed = true;
+                syncOverloadRelayState(comp);
+                state.needsSimRender = true;
+                playClickSound();
+                showToast(`3P Thermal Overload ${comp.tag} tripped (${faultReason})`, true);
+            }
+        } else {
+            state.simRuntime.overloadTimers[comp.id] = Math.max(0, (state.simRuntime.overloadTimers[comp.id] || 0) - safeDt * 0.5);
+        }
+    }
+
+    for (const comp of state.components) {
+        const def = CATALOG[comp.type];
         if (!def || !def.isOverload || comp.closed) continue;
         const targetMotorTag = (comp.linkedMotor || def.defaultLinkedMotor || 'M1').trim().toUpperCase();
         const mState = motorStatesByTag[targetMotorTag];
@@ -3077,6 +3150,7 @@ function stepSimulation(dt) {
             state.simRuntime.overloadTimers[comp.id] = (state.simRuntime.overloadTimers[comp.id] || 0) + safeDt;
             if (state.simRuntime.overloadTimers[comp.id] >= tripDelay) {
                 comp.closed = true;
+                syncOverloadRelayState(comp);
                 state.needsSimRender = true;
                 playClickSound();
                 showToast(`Thermal Overload ${comp.tag} tripped (${mState.fault} on ${targetMotorTag})`, true);
@@ -3149,6 +3223,24 @@ function triggerShortCircuit(message) {
     if (banner) banner.classList.remove('hidden');
 }
 
+function syncOverloadRelayState(sourceComp) {
+    if (!sourceComp) return;
+    const tagUpper = (sourceComp.tag || '').trim().toUpperCase();
+    if (!tagUpper) return;
+    const tripped = !!sourceComp.closed;
+    for (const c of state.components) {
+        if (c.id === sourceComp.id) continue;
+        const d = CATALOG[c.type];
+        if (!d || (!d.isOverload && !d.isOverload3P)) continue;
+        if ((c.tag || '').trim().toUpperCase() === tagUpper) {
+            c.closed = tripped;
+            if (!tripped) {
+                state.simRuntime.overloadTimers[c.id] = 0;
+            }
+        }
+    }
+}
+
 function startSimulation() {
     ensureAudioReady();
     state.isSimulating = true;
@@ -3181,7 +3273,7 @@ function startSimulation() {
     for (const comp of state.components) {
         const def = CATALOG[comp.type];
         if (!def) continue;
-        if (def.isSwitch || def.isOverload) {
+        if (def.isSwitch || def.isOverload || def.isOverload3P) {
             comp.closed = !!def.defaultClosed;
             if (def.switchType === 'twostep_nonc') {
                 comp.step = 0;
@@ -3215,7 +3307,7 @@ function stopSimulation() {
     for (const comp of state.components) {
         const def = CATALOG[comp.type];
         if (!def) continue;
-        if (def.isSwitch || def.isOverload) {
+        if (def.isSwitch || def.isOverload || def.isOverload3P) {
             comp.closed = !!def.defaultClosed;
             if (def.switchType === 'twostep_nonc') {
                 comp.step = 0;
@@ -3287,7 +3379,7 @@ function getComponentTagAnchorX(comp, def) {
     } else if (def.isBuzzer || def.isDiode) {
         bodyHalfSpanX = 14;
         bodyHalfSpanY = 14;
-    } else if (def.isSwitch || def.isOverload || def.isContact) {
+    } else if (def.isSwitch || def.isOverload || def.isOverload3P || def.isContact) {
         const termXs = (def.terminals || []).map(t => Math.abs(t.x));
         const maxTermX = termXs.length > 0 ? Math.max(...termXs) : 0;
         bodyHalfSpanX = Math.max(14, maxTermX + 6);
@@ -3582,6 +3674,29 @@ function drawComponent(ctx, comp, isSelected) {
         ctx.strokeStyle = tripped ? '#ef4444' : strokeMuted;
         ctx.beginPath();
         ctx.moveTo(-34, -8); ctx.lineTo(-28, -8); ctx.lineTo(-28, 8); ctx.lineTo(-34, 8);
+        ctx.stroke();
+        ctx.restore();
+    } else if (def.isOverload3P) {
+        const tripped = isClosed;
+        const heating = state.isSimulating && !tripped && (state.simRuntime.overloadTimers[comp.id] || 0) > 0.05;
+        ctx.save();
+        if (tripped) ctx.strokeStyle = '#ef4444';
+        else if (heating) ctx.strokeStyle = '#f59e0b';
+        [-20, 0, 20].forEach(px => {
+            ctx.beginPath();
+            ctx.moveTo(px, -40); ctx.lineTo(px, -7);
+            ctx.lineTo(px - 6, -7); ctx.lineTo(px - 6, 7); ctx.lineTo(px, 7);
+            ctx.lineTo(px, 40);
+            ctx.stroke();
+        });
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = tripped ? '#ef4444' : strokeMuted;
+        ctx.beginPath();
+        ctx.moveTo(-34, 0); ctx.lineTo(20, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(-34, -8); ctx.lineTo(-38, -8); ctx.lineTo(-38, 8); ctx.lineTo(-34, 8);
         ctx.stroke();
         ctx.restore();
     } else if (def.isCoil) {
@@ -3924,6 +4039,32 @@ function drawComponent(ctx, comp, isSelected) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(badgeLabel, 0, -50.5);
+    }
+
+    if (state.isSimulating && def.isOverload3P) {
+        const tripped = !!comp.closed;
+        const elapsed = Number(state.simRuntime.overloadTimers[comp.id] || 0);
+        if (tripped) {
+            ctx.fillStyle = '#dc2626';
+            roundRectPath(ctx, -28, -32, 56, 15, 4);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 8px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('TRIPPED', 0, -24.5);
+        } else if (elapsed > 0.05) {
+            const tripDelay = Math.max(0.5, Number(comp.tripDelay ?? def.defaultTripDelay ?? 2.5));
+            const rem = Math.max(0, tripDelay - elapsed);
+            ctx.fillStyle = '#d97706';
+            roundRectPath(ctx, -30, -32, 60, 15, 4);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 8px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`TRIP ${rem.toFixed(1)}s`, 0, -24.5);
+        }
     }
 
     if (state.isSimulating && def.isCoil && (def.coilType === 'ton' || def.coilType === 'tof')) {
@@ -4622,7 +4763,7 @@ function populateInspector() {
             ratingGrp.classList.add('hidden');
         }
 
-        if (def && def.isOverload) {
+        if (def && (def.isOverload || def.isOverload3P)) {
             ovlGrp.classList.remove('hidden');
             document.getElementById('prop-linked-motor').value = state.inspectorDraft.linkedMotor;
             document.getElementById('prop-trip-delay').value = state.inspectorDraft.tripDelay;
@@ -4652,7 +4793,7 @@ function populateInspector() {
             colorGrp.classList.add('hidden');
         }
 
-        if (def && (def.isSwitch || def.isOverload)) {
+        if (def && (def.isSwitch || def.isOverload || def.isOverload3P)) {
             stateGrp.classList.remove('hidden');
             document.getElementById('prop-latched').checked = state.inspectorDraft.closed;
         } else {
@@ -4731,7 +4872,7 @@ function applyInspectorChanges() {
             comp.supplyMode = document.getElementById('prop-supply-mode').value || 'ANY';
             comp.ratedV = parseInt(document.getElementById('prop-rated-v').value, 10) || 0;
         }
-        if (def && def.isOverload) {
+        if (def && (def.isOverload || def.isOverload3P)) {
             comp.linkedMotor = document.getElementById('prop-linked-motor').value.trim() || 'M1';
             const rawTrip = parseFloat(document.getElementById('prop-trip-delay').value);
             comp.tripDelay = Math.max(0.5, isNaN(rawTrip) ? 2.5 : rawTrip);
@@ -4749,7 +4890,7 @@ function applyInspectorChanges() {
         if (def && def.isLamp) {
             comp.color = state.inspectorDraft.color;
         }
-        if (def && (def.isSwitch || def.isOverload)) {
+        if (def && (def.isSwitch || def.isOverload || def.isOverload3P)) {
             comp.closed = document.getElementById('prop-latched').checked;
             if (def.switchType === 'twostep_nonc') {
                 comp.step = comp.closed ? 2 : 0;
@@ -5093,10 +5234,14 @@ function setupCanvasInteractions() {
                     stepSimulation(0.016);
                     render();
                     return;
-                } else if (def && def.isOverload) {
+                } else if (def && (def.isOverload || def.isOverload3P)) {
                     ensureAudioReady();
                     playClickSound();
                     comp.closed = !comp.closed;
+                    if (!comp.closed) {
+                        state.simRuntime.overloadTimers[comp.id] = 0;
+                    }
+                    syncOverloadRelayState(comp);
                     state.simRuntime.lastTick = performance.now();
                     state.needsSimRender = true;
                     stepSimulation(0.016);
@@ -5694,6 +5839,9 @@ function getSymbolMiniIcon(type) {
     if (type.startsWith('supply') || type === 'terminal_pe') {
         return `<svg class="w-6 h-6 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
     }
+    if (type === 'overload_3p') {
+        return `<svg class="w-6 h-6 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.8"><path d="M6 2v5H4v6h2v9M12 2v5h-2v6h2v9M18 2v5h-2v6h2v9"/><path d="M2 10h16" stroke-dasharray="2 2"/></svg>`;
+    }
     if (type.startsWith('mcb') || type.startsWith('fuse') || type === 'overload_relay') {
         return `<svg class="w-6 h-6 text-blue-500" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2"><path d="M12 2v6m0 14v-6m0 0l-5-7"/></svg>`;
     }
@@ -5919,6 +6067,14 @@ window.addEventListener('load', () => {
         if (fileMenu && !fileMenu.classList.contains('hidden')) {
             if (!fileMenu.contains(e.target) && (!fileBtn || !fileBtn.contains(e.target))) {
                 fileMenu.classList.add('hidden');
+            }
+        }
+        const inspPanel = document.getElementById('properties-panel');
+        const inspToggleBtn = document.getElementById('btn-toggle-inspector');
+        if (inspPanel && !inspPanel.classList.contains('hidden')) {
+            if (!inspPanel.contains(e.target) && (!inspToggleBtn || !inspToggleBtn.contains(e.target))) {
+                clearMenuActive(inspPanel);
+                closeInspectorPanel();
             }
         }
     });

@@ -16,19 +16,60 @@
       height: 100%;
       overflow: hidden;
       background-color: #000;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .container {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
     }
 
     .fullscreen-image {
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh; /* Dynamic viewport height for mobile browser address bars */
+      width: 100%;
+      height: 100%;
       object-fit: cover;
-      object-position: center;
+      object-position: center 45%;
       display: block;
+    }
+
+    .neon-overlay {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 5vh);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      text-align: center;
+      font-size: clamp(2.4rem, 11vw, 5.5rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #fff;
+      text-shadow:
+        0 0 7px #fff,
+        0 0 15px #fff,
+        0 0 28px #39ff14,
+        0 0 50px #39ff14,
+        0 0 85px #39ff14;
+      z-index: 10;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Switch to contain on wider desktop/landscape screens so the portrait subject isn't cropped */
+    @media (min-aspect-ratio: 1/1) {
+      .fullscreen-image {
+        object-fit: contain;
+        object-position: center;
+      }
     }
   </style>
 </head>
 <body>
-  <img src="dirty-finger.jpg" alt="Gorilla" class="fullscreen-image" />
+  <div class="container">
+    <h1 class="neon-overlay">Batang Shit</h1>
+    <img src="dirty-finger.jpg" alt="Gorilla" class="fullscreen-image" />
+  </div>
 </body>
 </html>

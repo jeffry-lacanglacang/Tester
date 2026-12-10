@@ -11,12 +11,14 @@
       box-sizing: border-box;
     }
 
-    html, body {
+    html,
+    body {
       width: 100%;
       height: 100%;
       overflow: hidden;
       background-color: #000;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Helvetica, Arial, sans-serif;
     }
 
     .container {
@@ -57,7 +59,6 @@
       user-select: none;
     }
 
-    /* Switch to contain on wider desktop/landscape screens so the portrait subject isn't cropped */
     @media (min-aspect-ratio: 1/1) {
       .fullscreen-image {
         object-fit: contain;
@@ -66,4 +67,14 @@
     }
   </style>
 </head>
+<body>
+  <main class="container">
+    <img
+      class="fullscreen-image"
+      src=""
+      alt="Welcome"
+    />
+    <div class="neon-overlay">Welcome</div>
+  </main>
+</body>
 </html>

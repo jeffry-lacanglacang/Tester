@@ -1563,13 +1563,14 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -1601,7 +1602,11 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Decode Keystore
         env:
@@ -1609,16 +1614,13 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > app/release-key.jks
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
       - name: Build Signed ${isBundle ? 'Bundle (.aab)' : 'Release APK'}
         env:
           KEYSTORE_PATH: release-key.jks
           KEYSTORE_PASSWORD: \${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: \${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: \${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew ${task}
+        run: gradle ${task}
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -1961,7 +1963,7 @@ public class MainActivity extends Activity {
     const appBuildGradle = `plugins {\n    id 'com.android.application'\n}\n\nandroid {\n    namespace '${cfg.packageName}'\n    compileSdk ${cfg.targetSdk}\n\n    defaultConfig {\n        applicationId "${cfg.packageName}"\n        minSdk 24\n        targetSdk ${cfg.targetSdk}\n        versionCode ${cfg.versionCode}\n        versionName "${cfg.versionName}"\n    }\n\n    signingConfigs {\n        release {\n            def ksPath = System.getenv("KEYSTORE_PATH") ?: "release-key.jks"\n            if (file(ksPath).exists()) {\n                storeFile file(ksPath)\n                storePassword System.getenv("KEYSTORE_PASSWORD")\n                keyAlias System.getenv("KEY_ALIAS")\n                keyPassword System.getenv("KEY_PASSWORD")\n            }\n        }\n    }\n\n    buildTypes {\n        release {\n            minifyEnabled false\n            if (System.getenv("KEYSTORE_PASSWORD")) {\n                signingConfig signingConfigs.release\n            }\n        }\n    }\n\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n}\n`;
     const gradleProps = `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\n`;
     const stringsXml = `<resources>\n    <string name="app_name">${cfg.appName.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</string>\n</resources>\n`;
-    const readme = `# ${cfg.appName}\n\nExported from **HTML to APK & AAB Studio v3.0**.\n\nIncludes native Android WebView support for:\n- File imports (\`WebChromeClient.onShowFileChooser\` with \`*/*\` filter so \`.json\` files are selectable)\n- File exports (\`window.Android.saveFile(filename, content)\` / \`window.AndroidBridge.saveFile(...)\` via Storage Access Framework \`ACTION_CREATE_DOCUMENT\`)\n- \`DownloadListener\` for \`data:\` and \`http(s):\` downloads\n\n## How to Build\n1. Open this folder in **Android Studio** (Gradle sync will configure the wrapper automatically), OR\n2. Push to **GitHub** and run the included \`.github/workflows/build-apk.yml\` workflow.\n`;
+    const readme = `# ${cfg.appName}\n\nExported from **HTML to APK & AAB Studio v3.0**.\n\nIncludes native Android WebView support for:\n- File imports (\`WebChromeClient.onShowFileChooser\` with \`*/*\` filter so \`.json\` files are selectable)\n- File exports (\`window.Android.saveFile(filename, content)\` / \`window.AndroidBridge.saveFile(...)\` via Storage Access Framework \`ACTION_CREATE_DOCUMENT\`)\n- \`DownloadListener\` for \`data:\` and \`http(s):\` downloads\n\n## How to Build\n1. Open this folder in **Android Studio** (Gradle sync will configure the wrapper automatically), OR\n2. Push to **GitHub** and run the included \`.github/workflows/build-apk.yml\` workflow (uses Gradle 8.7 via \`gradle/actions/setup-gradle@v4\` — no \`gradlew\` wrapper needed).\n`;
 
     const densities = [['mipmap-mdpi', 48], ['mipmap-hdpi', 72], ['mipmap-xhdpi', 96], ['mipmap-xxhdpi', 144], ['mipmap-xxxhdpi', 192]];
     const iconEntries = [];

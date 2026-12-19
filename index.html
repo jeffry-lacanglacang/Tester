@@ -1603,7 +1603,7 @@ function getDefaultSchematicFilename(ext = 'json') {
     return `motor-control-schematic-${yyyy}-${mm}-${dd}.${ext}`;
 }
 
-function exportSchematicToJson() {
+async function exportSchematicToJson() {
     try {
         const scene = deepCloneScene();
         const payload = {
@@ -1615,10 +1615,32 @@ function exportSchematicToJson() {
         };
         const jsonStr = JSON.stringify(payload, null, 2);
         const blob = new Blob([jsonStr], { type: 'application/json' });
+        const suggestedName = getDefaultSchematicFilename('json');
+
+        if (typeof window.showSaveFilePicker === 'function') {
+            try {
+                const handle = await window.showSaveFilePicker({
+                    suggestedName,
+                    types: [{
+                        description: 'Motor Control Simulator Project (.json)',
+                        accept: { 'application/json': ['.json'] }
+                    }]
+                });
+                const writable = await handle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+                showToast(`Saved "${handle.name || suggestedName}"`);
+                return;
+            } catch (pickerErr) {
+                if (pickerErr && pickerErr.name === 'AbortError') return;
+                // Fall back to standard download if picker is blocked (e.g. iframe / unsupported WebView)
+            }
+        }
+
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = getDefaultSchematicFilename('json');
+        link.download = suggestedName;
         link.style.display = 'none';
         document.body.appendChild(link);
         link.click();

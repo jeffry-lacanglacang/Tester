@@ -96,6 +96,7 @@
         .overflow-hidden { overflow: hidden; }
         .overflow-y-auto { overflow-y: auto; }
         .shrink-0 { flex-shrink: 0; }
+        .z-10 { z-index: 10; }
         .z-20 { z-index: 20; }
         .z-30 { z-index: 30; }
         .z-40 { z-index: 40; }
@@ -267,8 +268,8 @@
                     <option value="N">N (Blue)</option>
                     <option value="PE">PE (Grn/Yel)</option>
                     <option value="C1" selected>C1 (Red Ctrl)</option>
-                    <option value="DC+">DC+ (+DC)</option>
-                    <option value="DC-">DC- (-DC)</option>
+                    <option value="DC+">DC+ (Red/Rose)</option>
+                    <option value="DC-">DC- (Cyan/Blue)</option>
                 </select>
             </div>
 
@@ -453,7 +454,7 @@
             <!-- DESKTOP RIGHT-CLICK CONTEXT MENU -->
             <div id="canvas-context-menu" class="hidden fixed z-50 min-w-[205px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-1.5 text-xs text-slate-800 dark:text-slate-100 select-none"></div>
 
-            <div class="flex absolute bottom-3 right-3 z-20 items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-slate-200 dark:border-slate-700 rounded-xl shadow-md overflow-hidden">
+            <div id="undo-redo-bar" class="hidden flex absolute bottom-3 right-3 z-10 items-center bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-slate-200 dark:border-slate-700 rounded-xl shadow-md overflow-hidden">
                 <button id="btn-mob-undo" type="button" title="Undo last action (Ctrl+Z)" aria-label="Undo last action" class="touch-target flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 disabled:opacity-40">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
                 </button>
@@ -711,8 +712,8 @@ const WIRE_STYLES = {
     'N':     { name: 'N (Blue)',     color: '#2563eb', activeColor: '#38bdf8', dash: [] },
     'PE':    { name: 'PE (Grn/Yel)', color: '#16a34a', activeColor: '#4ade80', dash: [6, 4] },
     'C1':    { name: 'C1 (Control)', color: '#dc2626', activeColor: '#ff3b30', dash: [] },
-    'DC+':   { name: 'DC+ (+DC)',    color: '#be123c', activeColor: '#fb7185', dash: [] },
-    'DC-':   { name: 'DC- (-DC)',    color: '#0369a1', activeColor: '#38bdf8', dash: [] }
+    'DC+':   { name: 'DC+ (Red/Rose)', color: '#be123c', activeColor: '#fb7185', dash: [] },
+    'DC-':   { name: 'DC- (Cyan/Blue)', color: '#0369a1', activeColor: '#38bdf8', dash: [] }
 };
 
 const COMPONENT_CATEGORIES = [
@@ -1264,10 +1265,16 @@ function redo() {
 }
 
 function updateHistoryButtons() {
+    const bar = document.getElementById('undo-redo-bar');
     const undoBtn = document.getElementById('btn-mob-undo');
     const redoBtn = document.getElementById('btn-mob-redo');
-    if (undoBtn) undoBtn.disabled = state.isSimulating || state.historyIndex <= 0;
-    if (redoBtn) redoBtn.disabled = state.isSimulating || state.historyIndex >= state.history.length - 1;
+    const canUndo = !state.isSimulating && state.historyIndex > 0;
+    const canRedo = !state.isSimulating && state.historyIndex < state.history.length - 1;
+    if (undoBtn) undoBtn.disabled = !canUndo;
+    if (redoBtn) redoBtn.disabled = !canRedo;
+    if (bar) {
+        bar.classList.toggle('hidden', !canUndo && !canRedo);
+    }
 }
 
 let toastTimer = null;
